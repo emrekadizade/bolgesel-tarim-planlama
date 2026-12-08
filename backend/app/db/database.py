@@ -19,12 +19,18 @@ SCHEMA_SQL = """
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS users (
-    id INTEGER PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT UNIQUE NOT NULL,
     full_name TEXT NOT NULL,
     email TEXT UNIQUE NOT NULL,
     password_hash TEXT NOT NULL,
-    role TEXT NOT NULL CHECK (role IN ('farmer', 'planner', 'admin'))
+    role TEXT NOT NULL CHECK (role IN ('farmer', 'planner', 'admin')),
+    region_id TEXT,
+    cks_number TEXT,
+    cks_document_name TEXT,
+    cks_document_data TEXT,
+    verification_status TEXT NOT NULL DEFAULT 'verified' CHECK (verification_status IN ('pending', 'verified', 'rejected')),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS regions (
@@ -126,7 +132,10 @@ def db_session() -> Iterator[sqlite3.Connection]:
 
 def seed_all(conn: sqlite3.Connection) -> None:
     conn.executemany(
-        "INSERT OR IGNORE INTO users (id, username, full_name, email, password_hash, role) VALUES (?, ?, ?, ?, ?, ?)",
+        """INSERT OR IGNORE INTO users
+           (id, username, full_name, email, password_hash, role, region_id,
+            cks_number, cks_document_name, verification_status)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         SEED_USERS,
     )
     conn.executemany(
@@ -168,9 +177,9 @@ def seed_all(conn: sqlite3.Connection) -> None:
 
 def init_db() -> None:
     with db_session() as conn:
-        # Eski şemadan (username sütunu yoksa) otomatik geçiş
+        # Eski şemadan (username veya verification_status sütunu yoksa) otomatik geçiş
         cols = [r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()]
-        if cols and "username" not in cols:
+        if cols and ("username" not in cols or "verification_status" not in cols):
             conn.execute("DROP TABLE IF EXISTS production_plans")
             conn.execute("DROP TABLE IF EXISTS users")
         conn.executescript(SCHEMA_SQL)

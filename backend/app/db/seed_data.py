@@ -4,11 +4,12 @@ from app.core.security import hash_password
 
 INITIAL_SAVED_WATER_M3 = 18_600_000.0
 
-# (id, username, full_name, email, password_hash, role)
+# (id, username, full_name, email, password_hash, role, region_id, cks_number, cks_document_name, verification_status)
 SEED_USERS = [
-    (1, "ciftci",     "Ahmet Yılmaz", "ciftci@havzaplan.tr",     hash_password("ciftci123", "salt_ciftci_2027"),  "farmer"),
-    (2, "planlamaci", "Zeynep Kaya",  "planlamaci@havzaplan.tr", hash_password("plan123",   "salt_plan_2027"),    "planner"),
-    (3, "admin",      "Mehmet Demir", "admin@havzaplan.tr",      hash_password("admin123",  "salt_admin_2027"),   "admin"),
+    (1, "ciftci",     "Ahmet Yılmaz", "ciftci@havzaplan.tr",     hash_password("ciftci123", "salt_ciftci_2027"), "farmer",  "akdeniz",   "CKS-2026-330418", "ahmet_yilmaz_cks_2026.pdf", "verified"),
+    (2, "planlamaci", "Zeynep Kaya",  "planlamaci@havzaplan.tr", hash_password("plan123",   "salt_plan_2027"),   "planner", None,        None,              None,                        "verified"),
+    (3, "admin",      "Mehmet Demir", "admin@havzaplan.tr",      hash_password("admin123",  "salt_admin_2027"),  "admin",   None,        None,              None,                        "verified"),
+    (4, "muratkaya",  "Murat Kaya",   "murat.kaya@ornek.tr",     hash_password("murat123",  "salt_murat_2027"),  "farmer",  "ege",       "CKS-2025-091284", "murat_kaya_cks_belgesi.pdf","pending"),
 ]
 
 # (id, name, short_name, climate_type, budget_m3, used_m3, avg_altitude, avg_summer_temp, lon, lat, focus, livestock, cash_restricted)
@@ -171,8 +172,13 @@ SEED_RULES = [
     ("gap", "muz",            0,  1500,  1200),  # %80 Yığılma (ikincil)
 ]
 
-# Planlamacı onay kuyruğu dolu başlasın diye 2 gerçekçi örnek başvuru
+# Planlamacı onay kuyruğu + örnek onaylı belge hazır başlasın diye 3 örnek plan
 SEED_PENDING_PLANS = [
+    (
+        1, "Ahmet Yılmaz", "akdeniz", "cilek", "domates", 26.0, 2027,
+        12_480.0, 3_120.0, 2_141_100.0, 0.0, "approved",
+        "Dengeli arz (%38) · İdeal münavebe · Otomatik onaylandı.",
+    ),
     (
         1, "Hasan Çelik", "akdeniz", "domates", "domates", 350.0, 2027,
         210_000.0, 0.0, 7_280_000.0, 26.0, "pending",

@@ -7,7 +7,13 @@ CREATE TABLE IF NOT EXISTS users (
     full_name VARCHAR(120) NOT NULL,
     email VARCHAR(160) UNIQUE NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
-    role VARCHAR(24) NOT NULL CHECK (role IN ('farmer', 'planner', 'admin'))
+    role VARCHAR(24) NOT NULL CHECK (role IN ('farmer', 'planner', 'admin')),
+    region_id VARCHAR(32) REFERENCES regions(id),
+    cks_number VARCHAR(64),
+    cks_document_name VARCHAR(180),
+    cks_document_data TEXT,
+    verification_status VARCHAR(24) NOT NULL DEFAULT 'verified' CHECK (verification_status IN ('pending', 'verified', 'rejected')),
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS regions (

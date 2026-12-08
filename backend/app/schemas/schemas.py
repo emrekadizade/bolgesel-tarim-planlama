@@ -10,6 +10,30 @@ class LoginRequest(BaseModel):
     password: str = Field(..., min_length=1, max_length=120)
 
 
+class RegisterFarmerRequest(BaseModel):
+    full_name: str = Field(..., min_length=2, max_length=100)
+    email: str = Field(..., min_length=5, max_length=140)
+    password: str = Field(..., min_length=4, max_length=100)
+    region_id: str = Field(..., min_length=2, max_length=32)
+    cks_number: str = Field(..., min_length=4, max_length=64)
+    cks_document_name: Optional[str] = Field(None, max_length=160)
+    cks_document_data: Optional[str] = Field(None, max_length=2_200_000)
+    auto_edevlet: bool = False
+
+
+class FarmerVerifyRequest(BaseModel):
+    decision: Literal["approve", "reject"]
+
+
+class RecommendRequest(BaseModel):
+    region_id: str
+    area_decare: float = Field(..., gt=0, le=1_000_000)
+    infra: Literal["all", "sera", "bahce", "tarla", "yem"] = "all"
+    prev_product_id: Optional[str] = None
+    temp_delta: float = Field(0.0, ge=0.0, le=5.0)
+    rain_delta: float = Field(0.0, ge=-60.0, le=20.0)
+
+
 class SimulateRequest(BaseModel):
     region_id: str
     product_id: str

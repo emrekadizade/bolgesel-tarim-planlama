@@ -41,10 +41,12 @@
     products: [],
     regionProducts: {},        // regionId -> { region, products }
     plans: [],
+    farmers: [],
     crisis: [],
     dashboard: null,
     lastSim: null,
     swappedFrom: null,
+    regDoc: { name: null, data: null },
     leaflet: null,
     leafletMarkers: {},
     tileLayers: {},
@@ -83,18 +85,21 @@
   /* ---------------- Data Loading ---------------- */
   async function refreshAll(keepForm = true) {
     const q = climateQuery();
-    const [regions, products, plans, crisis, dashboard, detail] = await Promise.all([
+    const isReviewer = app.role === 'planner' || app.role === 'admin';
+    const [regions, products, plans, crisis, dashboard, detail, farmers] = await Promise.all([
       api(`/regions${q}`),
       app.products.length ? Promise.resolve(app.products) : api('/products'),
       api('/plans'),
       api('/admin/crisis'),
       api(`/dashboard/water-savings${q}`),
       api(`/regions/${app.selectedRegion}/allowed-products${q}`),
+      isReviewer ? api('/farmers/pending').catch(() => []) : Promise.resolve([]),
     ]);
 
     app.regions = regions;
     app.products = products;
     app.plans = plans;
+    app.farmers = farmers;
     app.crisis = crisis;
     app.dashboard = dashboard;
     app.regionProducts[app.selectedRegion] = detail;
@@ -163,48 +168,109 @@
     renderAuthNav();
     renderRoleBanner();
     renderPlannerQueue();
+    renderFarmerVerifyList();
+    renderExportControls();
     renderCrisis();
     renderAdminEditor();
     renderDetail();
     if (app.lastSim) {
-      const saveBtn = $('#savePlanBtn');
-      saveBtn.disabled = app.lastSim.level === 'rejected';
-      saveBtn.textContent = !app.user
-        ? '🔐 Giriş Yap & Kaydet'
-        : (app.role === 'farmer' && app.lastSim.level === 'warning') ? 'Onaya Gönder' : 'Planı Kaydet';
+      updateSaveButtonState();
+    }
+  }
+
+  function isUnverifiedFarmer() {
+    return !!(app.user && app.role === 'farmer' && app.user.verification_status !== 'verified');
+  }
+
+  function updateSaveButtonState() {
+    const saveBtn = $('#savePlanBtn');
+    if (!app.lastSim) { saveBtn.disabled = true; return; }
+    if (app.lastSim.level === 'rejected') {
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Planı Kaydet';
+      return;
+    }
+    if (!app.user) {
+      saveBtn.disabled = false;
+      saveBtn.textContent = '🔐 Giriş Yap & Kaydet';
+    } else if (isUnverifiedFarmer()) {
+      saveBtn.disabled = true;
+      saveBtn.textContent = '⏳ ÇKS Onayı Bekleniyor';
+    } else {
+      saveBtn.disabled = false;
+      saveBtn.textContent = (app.role === 'farmer' && app.lastSim.level === 'warning') ? 'Onaya Gönder' : 'Planı Kaydet';
     }
   }
 
   function renderAuthNav() {
-    const pending = app.plans.filter((p) => p.approval_status === 'pending').length;
+    const pendingPlans = app.plans.filter((p) => p.approval_status === 'pending').length;
+    const pendingFarmers = (app.dashboard && app.dashboard.pending_farmers) || 0;
+    const totalPending = pendingPlans + pendingFarmers;
     if (!app.user) {
-      $('#authDesktop').innerHTML = `<button type="button" class="btn btn-sm btn-wheat" data-open-auth="Hesabınızla giriş yapın">🔐 Giriş Yap</button>`;
-      $('#authMobile').innerHTML = `<button type="button" class="btn btn-primary btn-block" data-open-auth="Hesabınızla giriş yapın">🔐 Giriş Yap</button>`;
+      $('#authDesktop').innerHTML = `<button type="button" class="btn btn-sm btn-outline btn-logout" data-open-auth="ÇKS / TÜRKVET bilgilerinizle yeni çiftçi hesabı oluşturun." data-auth-mode="register">📝 Kayıt Ol</button><button type="button" class="btn btn-sm btn-wheat" data-open-auth="Hesabınızla giriş yapın" data-auth-mode="login">🔐 Giriş Yap</button>`;
+      $('#authMobile').innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn btn-outline" data-open-auth="Yeni çiftçi hesabı oluşturun" data-auth-mode="register">📝 Kayıt Ol</button><button type="button" class="btn btn-primary" data-open-auth="Hesabınızla giriş yapın" data-auth-mode="login">🔐 Giriş Yap</button></div>`;
       return;
     }
     const meta = ROLE_META[app.role];
-    const badge = (app.role === 'planner' || app.role === 'admin') && pending > 0
-      ? `<span class="role-badge">${pending}</span>` : '';
-    const pill = `<span class="user-pill"><span>${meta.icon} ${esc(app.user.full_name)}</span><span class="up-role">${meta.short}</span>${badge}</span>`;
-    $('#authDesktop').innerHTML = `${pill}<button type="button" class="btn btn-sm btn-outline btn-logout" data-open-auth="Farklı bir hesapla giriş yapın">Değiştir</button><button type="button" class="btn btn-sm btn-outline btn-logout" data-logout>Çıkış</button>`;
-    $('#authMobile').innerHTML = `${pill}<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn btn-sm btn-outline" data-open-auth="Farklı bir hesapla giriş yapın">Hesap Değiştir</button><button type="button" class="btn btn-sm btn-danger" data-logout>Çıkış Yap</button></div>`;
+    const badge = (app.role === 'planner' || app.role === 'admin') && totalPending > 0
+      ? `<span class="role-badge" title="Bekleyen plan ve çiftçi onayları">${totalPending}</span>` : '';
+    const vBadge = app.role === 'farmer'
+      ? (app.user.verification_status === 'verified' ? ' ✅' : app.user.verification_status === 'rejected' ? ' ⛔' : ' ⏳')
+      : '';
+    const pill = `<span class="user-pill"><span>${meta.icon} ${esc(app.user.full_name)}${vBadge}</span><span class="up-role">${meta.short}</span>${badge}</span>`;
+    $('#authDesktop').innerHTML = `${pill}<button type="button" class="btn btn-sm btn-outline btn-logout" data-open-auth="Farklı bir hesapla giriş yapın" data-auth-mode="login">Değiştir</button><button type="button" class="btn btn-sm btn-outline btn-logout" data-logout>Çıkış</button>`;
+    $('#authMobile').innerHTML = `${pill}<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="btn btn-sm btn-outline" data-open-auth="Farklı bir hesapla giriş yapın" data-auth-mode="login">Hesap Değiştir</button><button type="button" class="btn btn-sm btn-danger" data-logout>Çıkış Yap</button></div>`;
   }
 
   function renderRoleBanner() {
     const meta = ROLE_META[app.role];
     const who = app.user ? `<b>${esc(app.user.full_name)}</b> (${esc(app.user.username)}) · ` : '';
-    $('#roleBannerText').innerHTML = `<span class="rb-tag">${meta.tag}</span><span>${who}${meta.desc}</span>`;
-    $('#roleBannerActions').innerHTML = meta.cta.openAuth
-      ? `<button type="button" class="btn btn-sm btn-primary" data-open-auth="Yetkili işlem yapmak için giriş yapın">${meta.cta.label}</button>`
-      : `<a href="${meta.cta.href}" class="btn btn-sm btn-outline">${meta.cta.label}</a>`;
+    let desc = meta.desc;
+    let tagHtml = `<span class="rb-tag">${meta.tag}</span>`;
+    if (app.user && app.role === 'farmer') {
+      const cks = app.user.cks_number ? `ÇKS/TÜRKVET: <b>${esc(app.user.cks_number)}</b> · ` : '';
+      if (app.user.verification_status === 'pending') {
+        tagHtml = `<span class="rb-tag" style="background:var(--yellow-l);color:#855904">⏳ ÇKS Onayı Bekleniyor</span>`;
+        desc = `${cks}Kaydınız Planlamacı/Yönetici onayı bekliyor. Simülasyon yapabilirsiniz ancak ekim planı kaydetme yetkisi onay sonrası açılır.`;
+      } else if (app.user.verification_status === 'rejected') {
+        tagHtml = `<span class="rb-tag" style="background:var(--red-l);color:#8c2323">⛔ ÇKS Reddedildi</span>`;
+        desc = `${cks}ÇKS doğrulamanız reddedildi; lütfen bilgilerinizi kontrol edin.`;
+      } else {
+        desc = `${cks}✅ ÇKS doğrulandı. ${meta.desc}`;
+      }
+    }
+    $('#roleBannerText').innerHTML = `${tagHtml}<span>${who}${desc}</span>`;
+    if (meta.cta.openAuth) {
+      $('#roleBannerActions').innerHTML = `
+        <button type="button" class="btn btn-sm btn-outline" data-open-auth="Yeni çiftçi kaydı oluşturun" data-auth-mode="register">📝 Yeni Çiftçi Kaydı</button>
+        <button type="button" class="btn btn-sm btn-primary" data-open-auth="Yetkili işlem yapmak için giriş yapın" data-auth-mode="login">${meta.cta.label}</button>`;
+    } else if (app.role === 'planner' || app.role === 'admin') {
+      $('#roleBannerActions').innerHTML = `
+        <button type="button" class="btn btn-sm btn-outline" data-export-csv="plans">📊 Planlar (CSV)</button>
+        <button type="button" class="btn btn-sm btn-outline" data-export-csv="quotas">📊 Kotalar (CSV)</button>
+        <a href="${meta.cta.href}" class="btn btn-sm btn-primary">${meta.cta.label}</a>`;
+    } else {
+      $('#roleBannerActions').innerHTML = `<a href="${meta.cta.href}" class="btn btn-sm btn-outline">${meta.cta.label}</a>`;
+    }
   }
 
-  function openAuthModal(reason = 'Rolünüze göre yetkileri açmak için kullanıcı adı ve şifrenizle giriş yapın.') {
+  function setAuthTab(mode = 'login') {
+    $$('[data-auth-tab]').forEach((b) => {
+      const on = b.dataset.authTab === mode;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    $$('[data-auth-pane]').forEach((p) => p.classList.toggle('active', p.dataset.authPane === mode));
+  }
+
+  function openAuthModal(reason = 'Rolünüze göre yetkileri açmak için kullanıcı adı ve şifrenizle giriş yapın.', mode = 'login') {
     $('#authModalReason').textContent = reason;
     $('#loginError').classList.add('is-hidden');
+    $('#regError').classList.add('is-hidden');
+    setAuthTab(mode);
     $('#authModal').classList.remove('is-hidden');
     document.body.style.overflow = 'hidden';
-    setTimeout(() => $('#loginUsername').focus(), 40);
+    setTimeout(() => (mode === 'register' ? $('#regName') : $('#loginUsername')).focus(), 40);
   }
 
   function closeAuthModal() {
@@ -540,9 +606,13 @@
   const simArea = $('#simArea');
 
   function fillRegionSelect() {
-    const cur = simRegion.value || 'akdeniz';
-    simRegion.innerHTML = app.regions.map((r) => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
-    if ([...simRegion.options].some((o) => o.value === cur)) simRegion.value = cur;
+    const opts = app.regions.map((r) => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
+    for (const sel of [simRegion, $('#advRegion'), $('#regRegion')]) {
+      if (!sel) continue;
+      const cur = sel.value || 'akdeniz';
+      sel.innerHTML = opts;
+      if ([...sel.options].some((o) => o.value === cur)) sel.value = cur;
+    }
   }
 
   function fillPrevProductSelect() {
@@ -784,11 +854,7 @@
       });
       app.lastSim = res;
       renderSimResult(res);
-      const saveBtn = $('#savePlanBtn');
-      saveBtn.disabled = res.level === 'rejected';
-      saveBtn.textContent = !app.user
-        ? '🔐 Giriş Yap & Kaydet'
-        : (app.role === 'farmer' && res.level === 'warning') ? 'Onaya Gönder' : 'Planı Kaydet';
+      updateSaveButtonState();
       if (scrollToResult && window.innerWidth < 960) $('#simResult').scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (err) {
       toast(err.message, '⛔');
@@ -798,7 +864,11 @@
   async function savePlan() {
     if (!app.lastSim || app.lastSim.level === 'rejected') return;
     if (!app.user) {
-      openAuthModal('Ekim planı kaydetmek için Çiftçi, Planlamacı veya Yönetici hesabıyla giriş yapın.');
+      openAuthModal('Ekim planı kaydetmek için Çiftçi, Planlamacı veya Yönetici hesabıyla giriş yapın.', 'login');
+      return;
+    }
+    if (isUnverifiedFarmer()) {
+      toast('ÇKS / TÜRKVET kaydınız henüz onaylanmadı. Onay sonrası plan kaydedebilirsiniz.', '⏳');
       return;
     }
     const s = app.lastSim;
@@ -894,6 +964,253 @@
     }
   }
 
+  /* ---------------- 🧭 Akıllı 3 Ürün Önerisi ---------------- */
+  async function runAdvisor() {
+    const regId = $('#advRegion').value || 'akdeniz';
+    const area = Math.max(1, Math.round(+$('#advArea').value || 26));
+    const infra = $('#advInfra').value || 'all';
+    try {
+      const data = await api('/plans/recommend', {
+        method: 'POST',
+        body: JSON.stringify({
+          region_id: regId,
+          area_decare: area,
+          infra,
+          prev_product_id: simPrevProduct.value || null,
+          temp_delta: app.tempDelta,
+          rain_delta: app.rainDelta,
+        }),
+      });
+      renderAdvisorResults(data);
+    } catch (err) {
+      toast(err.message, '⛔');
+    }
+  }
+
+  function renderAdvisorResults(data) {
+    const list = data.recommendations || [];
+    if (!list.length) {
+      $('#advisorResults').innerHTML = `<div class="plans-empty">Seçilen havza, dönüm ve altyapı için şu an uygun (kilitsiz) ürün bulunamadı. Altyapıyı <b>Tümü</b> yapmayı veya dönümü düşürmeyi deneyin.</div>`;
+      return;
+    }
+    const medals = ['🥇 #1 En Avantajlı', '🥈 #2 Güçlü Alternatif', '🥉 #3 Dengeli Seçenek'];
+    $('#advisorResults').innerHTML = `
+      <div class="adv-grid">${list.map((it, idx) => `
+        <div class="adv-item ${idx === 0 ? 'rank-1' : ''}">
+          <div class="adv-top">
+            <span class="adv-rank">${medals[idx] || `#${idx + 1}`}</span>
+            <span class="badge ${it.shock_free ? 'badge-green' : 'badge-yellow'}">${it.shock_free ? 'İstikrarlı Fiyat' : `-%${Math.round(it.price_shock_pct)} Şok`}</span>
+          </div>
+          <div class="adv-name"><span>${it.icon}</span><span>${esc(it.name)}</span></div>
+          <div class="adv-profit">${tl(it.net_expected_tl)}<small>Tahmini net kazanç (${fmt(data.area_decare)} dönüm · ${tl(it.net_per_decare_tl)}/dönüm)</small></div>
+          <div class="adv-tags">${it.reasons.map((r) => `<span class="badge badge-water">${esc(r)}</span>`).join('')}</div>
+          <ul class="adv-meta">
+            <li><span>Havza desteği</span><b>+${tl(it.subsidy_total_tl)} (${fmt(it.subsidy_per_decare_tl)} ₺/dönüm)</b></li>
+            <li><span>Su ihtiyacı</span><b>${km3(it.water_need_m3)} (${fmt(it.water_per_decare_m3)} m³/dönüm)</b></li>
+            <li><span>Plan sonrası kota</span><b>${pct(it.fill_after)} · kalan ${fmt(it.remaining_decare)} dönüm</b></li>
+            <li><span>Ekim / Hasat</span><b>${esc(it.plant_months)}</b></li>
+          </ul>
+          <button type="button" class="btn btn-sm ${idx === 0 ? 'btn-primary' : 'btn-outline'} btn-block" data-adv-apply="${data.region_id}:${it.product_id}:${data.area_decare}">
+            Simülatöre Aktar →
+          </button>
+        </div>`).join('')}
+      </div>`;
+  }
+
+  /* ---------------- 🪪 Onay Bekleyen Çiftçiler (ÇKS / TÜRKVET) ---------------- */
+  function renderFarmerVerifyList() {
+    const canReview = app.role === 'planner' || app.role === 'admin';
+    const pendingCount = canReview
+      ? app.farmers.filter((f) => f.verification_status === 'pending').length
+      : ((app.dashboard && app.dashboard.pending_farmers) || 0);
+    $('#pendingFarmerCount').textContent = pendingCount;
+
+    if (!canReview) {
+      $('#farmerVerifyList').innerHTML = `
+        <div class="plans-empty">
+          ${pendingCount > 0 ? `<b>${pendingCount} çiftçi başvurusu</b> ÇKS / TÜRKVET onayı bekliyor. ` : 'Çiftçi doğrulama listesi yalnızca yetkililere açıktır. '}
+          <div style="margin-top:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+            <button type="button" class="btn btn-sm btn-outline" data-open-auth="Onay bekleyen çiftçileri incelemek için Planlamacı veya Yönetici hesabıyla giriş yapın." data-auth-mode="login">🔐 Planlamacı / Yönetici Girişi</button>
+            <button type="button" class="btn btn-sm btn-primary" data-open-auth="Yeni çiftçi kaydı oluşturun" data-auth-mode="register">📝 Yeni Çiftçi Kaydı Oluştur</button>
+          </div>
+        </div>`;
+      return;
+    }
+
+    if (!app.farmers.length) {
+      $('#farmerVerifyList').innerHTML = `<div class="plans-empty">Henüz kayıtlı çiftçi bulunmuyor.</div>`;
+      return;
+    }
+
+    const vBadge = {
+      pending: ['Onay Bekliyor', 'badge-yellow'],
+      verified: ['Onaylandı (ÇKS)', 'badge-green'],
+      rejected: ['Reddedildi', 'badge-red'],
+    };
+
+    $('#farmerVerifyList').innerHTML = `<div class="pq-list">${app.farmers.map((f) => {
+      const [lbl, cls] = vBadge[f.verification_status] || [f.verification_status, 'badge-water'];
+      const docBtn = f.cks_document_name
+        ? `<button type="button" class="btn btn-sm btn-outline" data-view-doc="${f.id}" title="Yüklenen ÇKS belgesini incele">📎 ${esc(f.cks_document_name)}</button>`
+        : `<span class="small muted">Belge yüklenmedi</span>`;
+      return `<div class="pq-item">
+        <div>
+          <b>👨‍🌾 ${esc(f.full_name)} <span class="badge ${cls}" style="margin-left:6px">${lbl}</span></b>
+          <div class="pq-meta">
+            <span>📧 ${esc(f.email)}</span>
+            <span>📍 ${esc(f.region_short || f.region_id || '—')}</span>
+            <span>🪪 <b>${esc(f.cks_number || '—')}</b></span>
+          </div>
+          <div style="margin-top:6px">${docBtn}</div>
+        </div>
+        <div class="pq-actions">
+          ${f.verification_status !== 'verified' ? `<button type="button" class="btn btn-sm btn-primary" data-verify-farmer="approve" data-farmer-id="${f.id}">✓ Onayla</button>` : ''}
+          ${f.verification_status !== 'rejected' ? `<button type="button" class="btn btn-sm btn-danger" data-verify-farmer="reject" data-farmer-id="${f.id}">✕ Reddet</button>` : ''}
+        </div>
+      </div>`;
+    }).join('')}</div>`;
+  }
+
+  async function verifyFarmer(userId, decision) {
+    try {
+      const res = await api(`/farmers/${userId}/verify`, {
+        method: 'PATCH',
+        body: JSON.stringify({ decision }),
+      });
+      toast(
+        decision === 'approve'
+          ? `✅ ${res.full_name} onaylandı — artık ekim planı oluşturabilir.`
+          : `⛔ ${res.full_name} ÇKS doğrulaması reddedildi.`,
+        decision === 'approve' ? '✅' : '⛔'
+      );
+      await refreshAll(true);
+    } catch (err) {
+      toast(err.message, '⛔');
+    }
+  }
+
+  async function viewFarmerDocument(userId) {
+    try {
+      const doc = await api(`/farmers/${userId}/document`);
+      if (doc.document_data) {
+        const w = window.open('', '_blank');
+        if (w) {
+          if (doc.document_data.startsWith('data:image/')) {
+            w.document.write(`<title>${esc(doc.document_name || 'ÇKS Belgesi')}</title><body style="margin:0;display:grid;place-items:center;background:#111"><img src="${doc.document_data}" style="max-width:100%;max-height:100vh"/></body>`);
+          } else {
+            w.document.write(`<title>${esc(doc.document_name || 'ÇKS Belgesi')}</title><iframe src="${doc.document_data}" style="width:100%;height:100vh;border:0"></iframe>`);
+          }
+          w.document.close();
+          return;
+        }
+      }
+      toast(`Belge kaydı: ${doc.document_name || 'Belge'} · ÇKS No: ${doc.cks_number || '—'} (demo örnek dosya)`, '📎');
+    } catch (err) {
+      toast(err.message, '⛔');
+    }
+  }
+
+  /* ---------------- 📊 Excel (CSV) Rapor İndirme ---------------- */
+  function renderExportControls() {
+    const canExport = app.role === 'planner' || app.role === 'admin';
+    const box = $('#exportActions');
+    if (!box) return;
+    box.classList.toggle('is-hidden', !canExport);
+  }
+
+  async function downloadCsv(kind) {
+    if (app.role !== 'planner' && app.role !== 'admin') {
+      openAuthModal('Excel (CSV) rapor indirmek için Planlamacı veya Yönetici hesabıyla giriş yapın.', 'login');
+      return;
+    }
+    const url = kind === 'quotas'
+      ? `${API_BASE}/reports/quotas.csv${climateQuery()}`
+      : `${API_BASE}/reports/plans.csv`;
+    const filename = kind === 'quotas' ? 'havzaplan_kota_ozeti.csv' : 'havzaplan_ekim_planlari.csv';
+    try {
+      const res = await fetch(url, { headers: { Authorization: `Bearer ${app.token}` } });
+      if (!res.ok) throw new Error('Rapor indirilemedi (yetki gerekli).');
+      const blob = await res.blob();
+      const objUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(objUrl), 1000);
+      toast(`Excel uyumlu CSV indirildi: ${filename}`, '📊');
+    } catch (err) {
+      toast(err.message, '⛔');
+    }
+  }
+
+  /* ---------------- 📄 Resmî Ekim İzin & Kota Belgesi (PDF + QR) ---------------- */
+  function makeQrSvg(text) {
+    if (typeof window.qrcode === 'function') {
+      try {
+        const qr = window.qrcode(0, 'M');
+        qr.addData(text);
+        qr.make();
+        return qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+      } catch (_) {}
+    }
+    // Çevrimdışı yedek QR görseli
+    return `<svg viewBox="0 0 60 60" aria-label="Doğrulama QR"><rect width="60" height="60" fill="#fff"/><rect x="4" y="4" width="16" height="16" fill="#14432a"/><rect x="8" y="8" width="8" height="8" fill="#fff"/><rect x="10" y="10" width="4" height="4" fill="#14432a"/><rect x="40" y="4" width="16" height="16" fill="#14432a"/><rect x="44" y="8" width="8" height="8" fill="#fff"/><rect x="46" y="10" width="4" height="4" fill="#14432a"/><rect x="4" y="40" width="16" height="16" fill="#14432a"/><rect x="8" y="44" width="8" height="8" fill="#fff"/><rect x="10" y="46" width="4" height="4" fill="#14432a"/><rect x="26" y="26" width="8" height="8" fill="#14432a"/><rect x="38" y="38" width="10" height="10" fill="#14432a"/></svg>`;
+  }
+
+  async function openCertificate(planId) {
+    try {
+      const c = await api(`/plans/${planId}/certificate`);
+      const qrSvg = makeQrSvg(c.verify_url);
+      const dateStr = new Date(c.created_at.replace(' ', 'T')).toLocaleDateString('tr-TR', { year: 'numeric', month: 'long', day: 'numeric' });
+      $('#certSheet').innerHTML = `
+        <div class="cert-header">
+          <div class="cert-emblem">
+            <div class="cert-seal">🌾</div>
+            <div>
+              <span class="eyebrow">Bölgesel Tarımsal Üretim Planlama Sistemi</span>
+              <h2 id="certTitle">EKİM İZİN VE SU TAHSİS BELGESİ</h2>
+              <p>Havza Bazlı Kota ve Sürdürülebilir Üretim Onayı</p>
+            </div>
+          </div>
+          <div class="cert-doc-no">
+            <span>Belge Doğrulama No</span>
+            <b>${esc(c.doc_code)}</b>
+          </div>
+        </div>
+
+        <div class="cert-grid">
+          <div class="cert-cell"><span>Üretici / Çiftçi Adı</span><b>${esc(c.farmer_name)}</b></div>
+          <div class="cert-cell"><span>ÇKS / TÜRKVET Kayıt No</span><b>${esc(c.cks_number)}</b></div>
+          <div class="cert-cell"><span>Tarımsal Havza</span><b>${esc(c.region_name)}</b></div>
+          <div class="cert-cell"><span>Onaylı Ürün &amp; Sezon</span><b>${c.product_icon} ${esc(c.product_name)} · ${c.season_year} Sezonu</b></div>
+          <div class="cert-cell highlight"><span>Onaylı Ekim Alanı</span><b>${fmt(c.area_decare)} dönüm (${fmt(c.area_decare * 1000)} m²)</b></div>
+          <div class="cert-cell highlight"><span>Tahsis Edilen Su Bütçesi</span><b>💧 ${km3(c.allocated_water_m3)}</b></div>
+          <div class="cert-cell highlight"><span>Hak Edilen Havza Desteği</span><b>+${tl(c.total_subsidy_tl)} (${fmt(c.subsidy_per_decare_tl)} ₺/dönüm)</b></div>
+          <div class="cert-cell"><span>Ekim &amp; Hasat Takvimi</span><b>${esc(c.plant_months)} → ${esc(c.harvest_months)}</b></div>
+        </div>
+
+        <div class="cert-footer">
+          <div>
+            <div class="cert-stamp">✅ ${esc(c.approval_label)}</div>
+            <p class="small muted">Düzenleme tarihi: <b>${dateStr}</b> · Bu belge HavzaPlan Kural Motoru tarafından kota, su bütçesi ve piyasa dengesi kontrollerinden geçerek elektronik olarak onaylanmıştır.</p>
+            <p class="small muted" style="margin-top:4px;word-break:break-all">Doğrulama: <code>${esc(c.verify_url)}</code></p>
+          </div>
+          <div class="cert-qr" title="Belgeyi QR ile doğrula">${qrSvg}</div>
+        </div>`;
+      $('#certModal').classList.remove('is-hidden');
+      document.body.style.overflow = 'hidden';
+    } catch (err) {
+      toast(err.message, '⛔');
+    }
+  }
+
+  function closeCertModal() {
+    $('#certModal').classList.add('is-hidden');
+    document.body.style.overflow = '';
+  }
+
   /* ---------------- Plans Table ---------------- */
   const STATUS_MAP = {
     approved: ['Onaylandı', 'badge-green'],
@@ -910,6 +1227,7 @@
     }
     const rows = app.plans.map((pl) => {
       const [label, cls] = STATUS_MAP[pl.approval_status] || [pl.approval_status, 'badge-green'];
+      const canCert = pl.approval_status === 'approved' || pl.approval_status === 'warning_approved';
       return `<tr>
         <td class="td-product" data-label="Ürün"><span><b>${pl.product_icon} ${esc(pl.product_name)}</b></span></td>
         <td data-label="Havza">${esc(pl.region_short)}</td>
@@ -918,7 +1236,7 @@
         <td data-label="Tahmini Net">${tl(pl.estimated_net_profit_tl)}</td>
         <td data-label="Durum"><span class="badge ${cls}">${label}</span></td>
         <td data-label="Sezon / Kişi">${pl.season_year} · ${esc(pl.farmer_name)}</td>
-        <td class="td-action"><button type="button" class="del" data-del="${pl.id}" aria-label="Planı sil" title="Planı sil">✕</button></td>
+        <td class="td-action"><span class="plan-row-actions">${canCert ? `<button type="button" class="btn-cert" data-cert="${pl.id}" title="Resmî Ekim İzin Belgesi al">📄 Belge Al</button>` : ''}<button type="button" class="del" data-del="${pl.id}" aria-label="Planı sil" title="Planı sil">✕</button></span></td>
       </tr>`;
     }).join('');
     $('#plansTable').innerHTML = `<table class="table"><thead><tr><th>Ürün</th><th>Havza</th><th>Alan</th><th>Su</th><th>Tahmini Net</th><th>Durum</th><th>Sezon / Kişi</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
@@ -1038,6 +1356,8 @@
     renderDetail();
     renderWaterChart();
     renderPlannerQueue();
+    renderFarmerVerifyList();
+    renderExportControls();
     renderPlans();
     renderCrisis();
     renderDashboard();
@@ -1054,7 +1374,50 @@
     document.addEventListener('click', async (e) => {
       const authOpen = e.target.closest('[data-open-auth]');
       if (authOpen) {
-        openAuthModal(authOpen.dataset.openAuth);
+        openAuthModal(authOpen.dataset.openAuth, authOpen.dataset.authMode || 'login');
+        return;
+      }
+
+      const authTab = e.target.closest('[data-auth-tab]');
+      if (authTab) {
+        setAuthTab(authTab.dataset.authTab);
+        return;
+      }
+
+      const certBtn = e.target.closest('[data-cert]');
+      if (certBtn) {
+        await openCertificate(+certBtn.dataset.cert);
+        return;
+      }
+
+      const csvBtn = e.target.closest('[data-export-csv]');
+      if (csvBtn) {
+        await downloadCsv(csvBtn.dataset.exportCsv);
+        return;
+      }
+
+      const advApply = e.target.closest('[data-adv-apply]');
+      if (advApply) {
+        const [rg, pr, ar] = advApply.dataset.advApply.split(':');
+        simRegion.value = rg;
+        await fillProductSelect(pr);
+        simArea.value = ar;
+        renderPreview();
+        app.swappedFrom = null;
+        $('#simForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        await runSimulation(false);
+        return;
+      }
+
+      const vfBtn = e.target.closest('[data-verify-farmer]');
+      if (vfBtn) {
+        await verifyFarmer(+vfBtn.dataset.farmerId, vfBtn.dataset.verifyFarmer);
+        return;
+      }
+
+      const docBtn = e.target.closest('[data-view-doc]');
+      if (docBtn) {
+        await viewFarmerDocument(+docBtn.dataset.viewDoc);
         return;
       }
 
@@ -1243,12 +1606,79 @@
         applyAuth(data.user, data.access_token);
         closeAuthModal();
         $('#loginPassword').value = '';
+        await refreshAll(true);
         toast(`Hoş geldiniz, ${data.user.full_name} (${ROLE_META[data.user.role].short})!`, ROLE_META[data.user.role].icon);
       } catch (err) {
         errBox.textContent = err.message;
         errBox.classList.remove('is-hidden');
       }
     });
+
+    // Yeni Çiftçi Kaydı (ÇKS + Belge + Simüle e-Devlet)
+    $('#regDoc').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      app.regDoc = { name: null, data: null };
+      if (!file) {
+        $('#regDocHint').textContent = 'Seçilen belge Planlamacı / Yönetici onay ekranında görüntülenir (en fazla 1,5 MB).';
+        return;
+      }
+      if (file.size > 1.5 * 1024 * 1024) {
+        toast('Dosya 1,5 MB sınırını aşıyor; lütfen daha küçük bir dosya seçin.', '⚠️');
+        e.target.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        app.regDoc = { name: file.name, data: reader.result };
+        $('#regDocHint').innerHTML = `✅ Yüklendi: <b>${esc(file.name)}</b> (${Math.round(file.size / 1024)} KB)`;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    $('#registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errBox = $('#regError');
+      errBox.classList.add('is-hidden');
+      const payload = {
+        full_name: $('#regName').value.trim(),
+        email: $('#regEmail').value.trim(),
+        password: $('#regPassword').value,
+        region_id: $('#regRegion').value,
+        cks_number: $('#regCks').value.trim(),
+        cks_document_name: app.regDoc.name,
+        cks_document_data: app.regDoc.data,
+        auto_edevlet: $('#regAutoEdevlet').checked,
+      };
+      if (!payload.full_name || !payload.email || !payload.password || !payload.cks_number) {
+        errBox.textContent = 'Lütfen Ad Soyad, E-posta, Şifre ve ÇKS / TÜRKVET numarasını doldurun.';
+        errBox.classList.remove('is-hidden');
+        return;
+      }
+      try {
+        const data = await api('/auth/register', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+        applyAuth(data.user, data.access_token);
+        closeAuthModal();
+        $('#registerForm').reset();
+        app.regDoc = { name: null, data: null };
+        $('#regDocHint').textContent = 'Seçilen belge Planlamacı / Yönetici onay ekranında görüntülenir (en fazla 1,5 MB).';
+        await refreshAll(true);
+        toast(data.message, data.auto_verified ? '✅' : '⏳');
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove('is-hidden');
+      }
+    });
+
+    // Akıllı 3 Ürün Önerisi formu
+    $('#advisorForm').addEventListener('submit', (e) => { e.preventDefault(); runAdvisor(); });
+
+    // Resmî Belge modalı
+    $('#certModalClose').addEventListener('click', closeCertModal);
+    $('#certModal').addEventListener('click', (e) => { if (e.target === $('#certModal')) closeCertModal(); });
+    $('#certPrintBtn').addEventListener('click', () => window.print());
 
     // Mobil menü
     const burger = $('#burger'), links = $('#navLinks');
@@ -1265,7 +1695,7 @@
       if (window.innerWidth > 960) closeMenu();
       fitTurkeyMap();
     });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeMenu(); closeAuthModal(); } });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeMenu(); closeAuthModal(); closeCertModal(); } });
 
     // Nav scroll
     const nav = $('#nav');
@@ -1316,7 +1746,11 @@
       await refreshAll(false);
       initLeaflet();
       renderMap();
-      // İlk açılışta Anamur Domates (26 dönüm · yığılma + fiyat şoku) simülasyonu hazır gelsin
+      // İlk açılışta Akıllı 3 Ürün Önerisi + Anamur Domates (26 dönüm) hazır gelsin
+      $('#advRegion').value = 'akdeniz';
+      $('#advArea').value = 26;
+      await runAdvisor();
+
       simRegion.value = 'akdeniz';
       await fillProductSelect('domates');
       simPrevProduct.value = 'domates';

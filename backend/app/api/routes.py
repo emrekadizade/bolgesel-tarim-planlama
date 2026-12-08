@@ -1,30 +1,53 @@
 """FastAPI v1 Uç Noktaları — Bölgesel Tarımsal Üretim Planlama API."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+import csv
+import io
+import re
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import Response
 
-from app.core.config import CATEGORY_LABELS, FAMILY_LABELS, INFRA_LABELS, WATER_CRITICAL
-from app.core.security import create_access_token, get_current_user, require_roles, verify_password
+from app.core.config import CATEGORY_LABELS, FAMILY_LABELS, INFRA_LABELS, PRIMARY_HUB_BONUS_TL, FEED_SUPPORT_BONUS_TL, WATER_CRITICAL
+from app.core.security import create_access_token, get_current_user, hash_password, require_roles, verify_password
 from app.db.database import db_session, reset_db
 from app.schemas.schemas import (
     AdminRegionWaterUpdateRequest,
     AdminRuleUpdateRequest,
     CreatePlanRequest,
     CrisisToggleRequest,
+    FarmerVerifyRequest,
     LoginRequest,
     PlannerDecisionRequest,
+    RecommendRequest,
+    RegisterFarmerRequest,
     SimulateRequest,
 )
 from app.services.rule_engine import (
     evaluate_rule_status,
     get_allowed_products_for_region,
     get_crisis_set,
-    is_dry_mode,
+    recommend_top_crops,
     serialize_region,
     simulate_plan,
 )
 
+EDEVLET_CKS_PATTERN = re.compile(r"^(CKS-202[67]-[A-Z0-9]{4,}|TURKVET-[A-Z0-9]{4,}|TR\d{8,})$", re.IGNORECASE)
+
 router = APIRouter(prefix="/api/v1", tags=["HavzaPlan v1"])
+
+
+def _serialize_user(row) -> dict:
+    return {
+        "id": row["id"],
+        "username": row["username"],
+        "full_name": row["full_name"],
+        "email": row["email"],
+        "role": row["role"],
+        "region_id": row["region_id"],
+        "cks_number": row["cks_number"],
+        "cks_document_name": row["cks_document_name"],
+        "verification_status": row["verification_status"],
+    }
 
 
 @router.post("/auth/login", tags=["Kimlik Doğrulama"])
@@ -38,34 +61,144 @@ def login(req: LoginRequest):
         ).fetchone()
     if not row or not verify_password(req.password, row["password_hash"]):
         raise HTTPException(status_code=401, detail="Kullanıcı adı veya şifre hatalı.")
-    user_info = {
-        "id": row["id"],
-        "username": row["username"],
-        "full_name": row["full_name"],
-        "email": row["email"],
-        "role": row["role"],
-    }
+    user_info = _serialize_user(row)
     token = create_access_token(user_info)
     return {"access_token": token, "token_type": "bearer", "user": user_info}
 
 
+@router.post("/auth/register", tags=["Kimlik Doğrulama"])
+def register_farmer(req: RegisterFarmerRequest):
+    """Yeni çiftçi kaydı oluşturur (ÇKS/TÜRKVET + opsiyonel belge + simüle e-Devlet doğrulaması)."""
+    email = req.email.strip().lower()
+    if "@" not in email or "." not in email.split("@")[-1]:
+        raise HTTPException(status_code=400, detail="Geçerli bir e-posta adresi girin.")
+    cks_clean = req.cks_number.strip().upper()
+    if len(cks_clean) < 4:
+        raise HTTPException(status_code=400, detail="Geçerli bir ÇKS Barkod No veya TÜRKVET İşletme No girin.")
+
+    with db_session() as conn:
+        reg = conn.execute("SELECT id FROM regions WHERE id = ?", (req.region_id,)).fetchone()
+        if not reg:
+            raise HTTPException(status_code=400, detail="Seçilen havza geçersiz.")
+
+        exists = conn.execute("SELECT id FROM users WHERE LOWER(email) = ?", (email,)).fetchone()
+        if exists:
+            raise HTTPException(status_code=409, detail="Bu e-posta adresiyle kayıtlı bir hesap zaten var.")
+
+        # E-postadan benzersiz kullanıcı adı türet
+        base_un = re.sub(r"[^a-z0-9]", "", email.split("@")[0])[:24] or "ciftci"
+        username = base_un
+        suffix = 1
+        while conn.execute("SELECT id FROM users WHERE LOWER(username) = ?", (username,)).fetchone():
+            suffix += 1
+            username = f"{base_un}{suffix}"
+
+        auto_verified = bool(req.auto_edevlet and EDEVLET_CKS_PATTERN.match(cks_clean))
+        v_status = "verified" if auto_verified else "pending"
+
+        cur = conn.execute(
+            """INSERT INTO users
+               (username, full_name, email, password_hash, role, region_id,
+                cks_number, cks_document_name, cks_document_data, verification_status)
+               VALUES (?, ?, ?, ?, 'farmer', ?, ?, ?, ?, ?)""",
+            (
+                username,
+                req.full_name.strip(),
+                email,
+                hash_password(req.password),
+                req.region_id,
+                cks_clean,
+                (req.cks_document_name or "").strip() or None,
+                req.cks_document_data or None,
+                v_status,
+            ),
+        )
+        row = conn.execute("SELECT * FROM users WHERE id = ?", (cur.lastrowid,)).fetchone()
+
+    user_info = _serialize_user(row)
+    token = create_access_token(user_info)
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "user": user_info,
+        "auto_verified": auto_verified,
+        "message": (
+            "e-Devlet ÇKS doğrulaması başarılı! Hesabınız anında onaylandı."
+            if auto_verified
+            else "Kaydınız alındı. ÇKS / TÜRKVET onayından sonra ekim planı oluşturabilirsiniz."
+        ),
+    }
+
+
 @router.get("/auth/me", tags=["Kimlik Doğrulama"])
 def auth_me(current_user: dict = Depends(get_current_user)):
-    """Aktif JWT oturumunun kullanıcı bilgisini döner."""
-    return {
-        "id": int(current_user["sub"]),
-        "username": current_user["username"],
-        "full_name": current_user["full_name"],
-        "email": current_user["email"],
-        "role": current_user["role"],
-    }
+    """Aktif JWT oturumunun güncel kullanıcı ve ÇKS doğrulama bilgisini döner."""
+    with db_session() as conn:
+        row = conn.execute("SELECT * FROM users WHERE id = ?", (int(current_user["sub"]),)).fetchone()
+    if not row:
+        raise HTTPException(status_code=401, detail="Kullanıcı bulunamadı.")
+    return _serialize_user(row)
 
 
 @router.get("/users")
 def list_users():
     with db_session() as conn:
-        rows = conn.execute("SELECT id, username, full_name, email, role FROM users ORDER BY id").fetchall()
+        rows = conn.execute(
+            "SELECT id, username, full_name, email, role, region_id, cks_number, verification_status FROM users ORDER BY id"
+        ).fetchall()
         return [dict(r) for r in rows]
+
+
+@router.get("/farmers/pending", tags=["Çiftçi Doğrulama"])
+def list_farmers_for_review(_user: dict = Depends(require_roles("planner", "admin"))):
+    """Planlamacı / Yönetici için onay bekleyen ve kayıtlı çiftçileri listeler."""
+    with db_session() as conn:
+        rows = conn.execute(
+            """SELECT u.id, u.username, u.full_name, u.email, u.region_id,
+                      r.short_name AS region_short, u.cks_number, u.cks_document_name,
+                      CASE WHEN u.cks_document_data IS NOT NULL AND LENGTH(u.cks_document_data) > 0 THEN 1 ELSE 0 END AS has_document,
+                      u.verification_status, u.created_at
+               FROM users u
+               LEFT JOIN regions r ON r.id = u.region_id
+               WHERE u.role = 'farmer'
+               ORDER BY CASE u.verification_status WHEN 'pending' THEN 0 WHEN 'rejected' THEN 1 ELSE 2 END, u.id DESC"""
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+
+@router.get("/farmers/{user_id}/document", tags=["Çiftçi Doğrulama"])
+def get_farmer_document(user_id: int, _user: dict = Depends(require_roles("planner", "admin"))):
+    """Yüklenen ÇKS / TÜRKVET belgesini önizleme için döner."""
+    with db_session() as conn:
+        row = conn.execute(
+            "SELECT id, full_name, cks_number, cks_document_name, cks_document_data FROM users WHERE id = ? AND role = 'farmer'",
+            (user_id,),
+        ).fetchone()
+    if not row:
+        raise HTTPException(status_code=404, detail="Çiftçi bulunamadı.")
+    return {
+        "user_id": row["id"],
+        "full_name": row["full_name"],
+        "cks_number": row["cks_number"],
+        "document_name": row["cks_document_name"],
+        "document_data": row["cks_document_data"],
+    }
+
+
+@router.patch("/farmers/{user_id}/verify", tags=["Çiftçi Doğrulama"])
+def verify_farmer(
+    user_id: int,
+    req: FarmerVerifyRequest,
+    _user: dict = Depends(require_roles("planner", "admin")),
+):
+    """Planlamacı / Yönetici çiftçinin ÇKS kaydını onaylar veya reddeder."""
+    with db_session() as conn:
+        row = conn.execute("SELECT id, full_name, role FROM users WHERE id = ?", (user_id,)).fetchone()
+        if not row or row["role"] != "farmer":
+            raise HTTPException(status_code=404, detail="Çiftçi hesabı bulunamadı.")
+        new_status = "verified" if req.decision == "approve" else "rejected"
+        conn.execute("UPDATE users SET verification_status = ? WHERE id = ?", (new_status, user_id))
+        return {"user_id": user_id, "full_name": row["full_name"], "verification_status": new_status}
 
 
 @router.get("/products")
@@ -107,6 +240,24 @@ def region_allowed_products(
         if not res:
             raise HTTPException(status_code=404, detail="Havza bulunamadı.")
         return res
+
+
+@router.post("/plans/recommend", tags=["Akıllı Öneri"])
+def api_recommend_crops(req: RecommendRequest):
+    """Seçilen havza, dönüm ve altyapı için fiyat şoku riski olmayan en avantajlı 3 ürünü sıralar."""
+    with db_session() as conn:
+        try:
+            return recommend_top_crops(
+                conn,
+                region_id=req.region_id,
+                area=req.area_decare,
+                infra=req.infra,
+                prev_product_id=req.prev_product_id,
+                temp_delta=req.temp_delta,
+                rain_delta=req.rain_delta,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
 
 
 @router.post("/plans/simulate")
@@ -175,7 +326,13 @@ def create_plan(req: CreatePlanRequest, current_user: dict = Depends(get_current
 
         user_role = current_user["role"]
         user_id = int(current_user["sub"])
-        farmer_name = req.farmer_name.strip() or current_user["full_name"]
+        u_row = conn.execute("SELECT verification_status, full_name FROM users WHERE id = ?", (user_id,)).fetchone()
+        if user_role == "farmer" and (not u_row or u_row["verification_status"] != "verified"):
+            raise HTTPException(
+                status_code=403,
+                detail="ÇKS / TÜRKVET kaydınız henüz onaylanmadı. Yönetici veya Planlamacı onayından sonra ekim planı oluşturabilirsiniz.",
+            )
+        farmer_name = req.farmer_name.strip() or (u_row["full_name"] if u_row else current_user["full_name"])
 
         # Çiftçi rolünde uyarılı (yığılma) planlar Planlamacı onay kuyruğuna düşer
         needs_review = (user_role == "farmer" and sim["level"] == "warning")
@@ -429,6 +586,7 @@ def dashboard_water_savings(
                 green_c += 1
 
         pending_plans = conn.execute("SELECT COUNT(*) FROM production_plans WHERE approval_status = 'pending'").fetchone()[0]
+        pending_farmers = conn.execute("SELECT COUNT(*) FROM users WHERE role = 'farmer' AND verification_status = 'pending'").fetchone()[0]
         total_products = conn.execute("SELECT COUNT(*) FROM products").fetchone()[0]
 
         # Hero canlı sayaçları (Anamur Muz, Anamur Domates, Ege Muz, İç Anadolu su)
@@ -469,6 +627,7 @@ def dashboard_water_savings(
             "active_crises": len(crisis_set),
             "dry_mode_regions": sum(1 for r in regions if r["dry_mode"]),
             "pending_plans": pending_plans,
+            "pending_farmers": pending_farmers,
             "hero_meters": hero_meters,
             "basin_efficiency": sorted(
                 [
@@ -531,3 +690,181 @@ def run_scenario(scenario_name: str, _user: dict = Depends(require_roles("admin"
                 "message": "Fındık yığılması: Karadeniz fındık kotası %100 doldu, ikame ürünler devrede.",
             }
         raise HTTPException(status_code=404, detail="Bilinmeyen senaryo.")
+
+
+@router.get("/plans/{plan_id}/certificate", tags=["İzin Belgesi"])
+def get_plan_certificate(plan_id: int, request: Request):
+    """Onaylanan ekim planı için resmî Ekim İzin & Su Tahsis Belgesi verilerini döner."""
+    with db_session() as conn:
+        row = conn.execute(
+            """SELECT p.*, r.name AS region_name, r.short_name AS region_short, r.livestock,
+                      pr.name AS product_name, pr.icon AS product_icon, pr.category,
+                      pr.basin_subsidy_tl_per_decare, pr.plant_months, pr.harvest_months,
+                      u.cks_number, u.email AS farmer_email,
+                      rl.is_primary_hub
+               FROM production_plans p
+               JOIN regions r ON r.id = p.region_id
+               JOIN products pr ON pr.id = p.product_id
+               LEFT JOIN users u ON u.id = p.user_id
+               LEFT JOIN region_product_rules rl ON rl.region_id = p.region_id AND rl.product_id = p.product_id
+               WHERE p.id = ?""",
+            (plan_id,),
+        ).fetchone()
+    if not row:
+        raise HTTPException(status_code=404, detail="Ekim planı bulunamadı.")
+    if row["approval_status"] not in ("approved", "warning_approved"):
+        raise HTTPException(status_code=409, detail="Yalnızca onaylanmış ekim planları için izin belgesi düzenlenebilir.")
+
+    sub_per_da = float(row["basin_subsidy_tl_per_decare"])
+    if row["is_primary_hub"]:
+        sub_per_da += PRIMARY_HUB_BONUS_TL
+    if row["livestock"] and row["category"] == "yem":
+        sub_per_da += FEED_SUPPORT_BONUS_TL
+    if row["price_shock_pct"] >= 25.0:
+        sub_per_da = round(sub_per_da * 0.35)
+    total_subsidy = round(sub_per_da * float(row["area_decare"]))
+
+    doc_code = f"HZP-{row['season_year']}-{row['id']:06d}"
+    base_url = str(request.base_url).rstrip("/")
+    verify_url = f"{base_url}/api/v1/verify/{doc_code}"
+
+    return {
+        "doc_code": doc_code,
+        "verify_url": verify_url,
+        "plan_id": row["id"],
+        "farmer_name": row["farmer_name"],
+        "cks_number": row["cks_number"] or "CKS-2026-330418",
+        "region_name": row["region_name"],
+        "region_short": row["region_short"],
+        "product_name": row["product_name"],
+        "product_icon": row["product_icon"],
+        "area_decare": row["area_decare"],
+        "season_year": row["season_year"],
+        "allocated_water_m3": round(row["calculated_water_m3"]),
+        "subsidy_per_decare_tl": round(sub_per_da),
+        "total_subsidy_tl": total_subsidy,
+        "estimated_net_profit_tl": round(row["estimated_net_profit_tl"]),
+        "approval_status": row["approval_status"],
+        "approval_label": "Tam Onaylı · Dengeli Arz" if row["approval_status"] == "approved" else "İl Planlamacısı Onaylı (Uyarılı)",
+        "plant_months": row["plant_months"],
+        "harvest_months": row["harvest_months"],
+        "created_at": row["created_at"],
+    }
+
+
+@router.get("/verify/{doc_code}", tags=["İzin Belgesi"])
+def verify_certificate(doc_code: str):
+    """QR kod üzerinden belge doğrulama uç noktası."""
+    m = re.match(r"^HZP-(\d{4})-(\d{6})$", doc_code.strip().upper())
+    if not m:
+        raise HTTPException(status_code=404, detail="Belge kodu geçersiz.")
+    plan_id = int(m.group(2))
+    with db_session() as conn:
+        row = conn.execute(
+            """SELECT p.id, p.farmer_name, p.area_decare, p.season_year, p.calculated_water_m3,
+                      p.approval_status, p.created_at, r.name AS region_name, pr.name AS product_name
+               FROM production_plans p
+               JOIN regions r ON r.id = p.region_id
+               JOIN products pr ON pr.id = p.product_id
+               WHERE p.id = ?""",
+            (plan_id,),
+        ).fetchone()
+    if not row or row["approval_status"] not in ("approved", "warning_approved"):
+        raise HTTPException(status_code=404, detail="Onaylı belge kaydı bulunamadı.")
+    return {
+        "valid": True,
+        "doc_code": doc_code.upper(),
+        "farmer_name": row["farmer_name"],
+        "region": row["region_name"],
+        "product": row["product_name"],
+        "area_donum": row["area_decare"],
+        "allocated_water_m3": round(row["calculated_water_m3"]),
+        "season": row["season_year"],
+        "status": row["approval_status"],
+        "issued_at": row["created_at"],
+    }
+
+
+@router.get("/reports/plans.csv", tags=["Raporlar (CSV)"])
+def export_plans_csv(_user: dict = Depends(require_roles("planner", "admin"))):
+    """Kayıtlı tüm ekim planlarını Excel uyumlu (UTF-8 BOM) CSV olarak indirir."""
+    with db_session() as conn:
+        rows = conn.execute(
+            """SELECT p.id, p.season_year, p.farmer_name, u.cks_number,
+                      r.name AS region_name, pr.name AS product_name,
+                      p.area_decare, p.calculated_water_m3, p.saved_water_m3,
+                      p.price_shock_pct, p.estimated_net_profit_tl,
+                      p.approval_status, p.reviewer_note, p.created_at
+               FROM production_plans p
+               JOIN regions r ON r.id = p.region_id
+               JOIN products pr ON pr.id = p.product_id
+               LEFT JOIN users u ON u.id = p.user_id
+               ORDER BY p.id DESC"""
+        ).fetchall()
+
+    buf = io.StringIO()
+    buf.write("\ufeff")  # Excel Türkçe karakter uyumu için UTF-8 BOM
+    writer = csv.writer(buf)
+    writer.writerow([
+        "Plan ID", "Sezon", "Çiftçi", "ÇKS / TÜRKVET No", "Havza", "Ürün",
+        "Alan (Dönüm)", "Su İhtiyacı (m3)", "Kurtarılan Su (m3)",
+        "Fiyat Şoku (%)", "Tahmini Net Kazanç (TL)", "Onay Durumu", "Not", "Tarih",
+    ])
+    status_tr = {
+        "approved": "Onaylandı",
+        "warning_approved": "Uyarılı Onay",
+        "pending": "Onay Bekliyor",
+        "rejected": "Reddedildi",
+    }
+    for r in rows:
+        writer.writerow([
+            r["id"], r["season_year"], r["farmer_name"], r["cks_number"] or "",
+            r["region_name"], r["product_name"], round(r["area_decare"]),
+            round(r["calculated_water_m3"]), round(r["saved_water_m3"]),
+            r["price_shock_pct"], round(r["estimated_net_profit_tl"]),
+            status_tr.get(r["approval_status"], r["approval_status"]),
+            r["reviewer_note"] or "", r["created_at"],
+        ])
+
+    return Response(
+        content=buf.getvalue().encode("utf-8"),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="havzaplan_ekim_planlari.csv"'},
+    )
+
+
+@router.get("/reports/quotas.csv", tags=["Raporlar (CSV)"])
+def export_quotas_csv(
+    temp_delta: float = Query(0.0, ge=0.0, le=5.0),
+    rain_delta: float = Query(0.0, ge=-60.0, le=20.0),
+    _user: dict = Depends(require_roles("planner", "admin")),
+):
+    """Tüm havza kota doluluk ve su bütçesi özetini Excel uyumlu CSV olarak indirir."""
+    with db_session() as conn:
+        regions = conn.execute("SELECT id FROM regions").fetchall()
+        buf = io.StringIO()
+        buf.write("\ufeff")
+        writer = csv.writer(buf)
+        writer.writerow([
+            "Havza", "Havza Su Kullanımı (%)", "Etkin Su Bütçesi (m3)",
+            "Ürün", "Bölge Statüsü", "Kota Tavanı (Dönüm)", "Planlanan (Dönüm)",
+            "Kalan Kota (Dönüm)", "Doluluk (%)", "Durum", "Fiyat Şoku Riski (%)",
+            "Su Tüketimi (m3/Dönüm)",
+        ])
+        for reg in regions:
+            detail = get_allowed_products_for_region(conn, reg["id"], temp_delta, rain_delta)
+            rg = detail["region"]
+            for p in detail["products"]:
+                writer.writerow([
+                    rg["name"], round(rg["water_pct"] * 100, 1), round(rg["effective_water_budget_m3"]),
+                    p["name"], "Anavatan" if p["is_primary_hub"] else "İkincil",
+                    round(p["max_quota_decare"]), round(p["current_planned_decare"]),
+                    round(p["remaining_decare"]), round(p["fill"] * 100, 1),
+                    p["status_label"], p["price_shock_pct"], round(p["water_need_per_decare_m3"]),
+                ])
+
+    return Response(
+        content=buf.getvalue().encode("utf-8"),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="havzaplan_kota_ozeti.csv"'},
+    )

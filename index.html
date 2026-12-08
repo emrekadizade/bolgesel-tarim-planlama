@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌾</text></svg>" />
-  <link rel="stylesheet" href="assets/css/style.css" />
+  <link rel="stylesheet" href="assets/css/style.css?v=2" />
 </head>
 <body data-role="guest">
 
@@ -220,6 +220,42 @@
           <p>Yığılma uyarısı veren bir ürünü simüle ettiğinizde sistem <b>hasatta oluşacak tahmini fiyat düşüşünü</b> hesaplar ve <b>alternatif ürüne geçmenin net gelir farkını</b> karşılaştırır.</p>
         </div>
 
+        <!-- 🧭 AKILLI ÖNERİ: Tarlama Bugün En Mantıklı 3 Ürün Hangisi? -->
+        <div class="card advisor-card reveal" id="advisorCard">
+          <div class="card-title-row">
+            <div>
+              <h3>🧭 Tarlama bugün en mantıklı 3 ürün hangisi?</h3>
+              <p class="muted small">Havza, dönüm ve altyapınızı seçin; sistem fiyat şoku riski olmayan, en yüksek net kâr + destek getiren ilk 3 ürünü otomatik sıralasın.</p>
+            </div>
+            <code class="api-tag">POST /api/v1/plans/recommend</code>
+          </div>
+          <form class="advisor-form" id="advisorForm">
+            <label class="field">
+              <span>Havza</span>
+              <select id="advRegion"></select>
+            </label>
+            <label class="field">
+              <span>Arazi (dönüm)</span>
+              <div class="input-suffix">
+                <input type="number" id="advArea" min="1" step="1" value="26" inputmode="numeric" required />
+                <em>dönüm</em>
+              </div>
+            </label>
+            <label class="field">
+              <span>Altyapı</span>
+              <select id="advInfra">
+                <option value="all">Tümü (Sera, Bahçe, Tarla)</option>
+                <option value="sera">Sera / Örtüaltı</option>
+                <option value="bahce">Bahçe / Çok yıllık</option>
+                <option value="tarla">Açık Tarla</option>
+                <option value="yem">Yem Tarlası</option>
+              </select>
+            </label>
+            <button type="submit" class="btn btn-primary advisor-btn">🔍 En Mantıklı 3 Ürünü Bul</button>
+          </form>
+          <div class="advisor-results" id="advisorResults"><!-- JS --></div>
+        </div>
+
         <!-- Hızlı Fiyat Şoku Denemeleri -->
         <div class="quick-try-bar reveal">
           <span class="qt-label">⚡ Hızlı fiyat şoku dene:</span>
@@ -310,11 +346,26 @@
           <div id="plannerQueue"><!-- JS --></div>
         </div>
 
+        <!-- ONAY BEKLEYEN ÇİFTÇİLER (ÇKS / TÜRKVET DOĞRULAMA) -->
+        <div class="card farmer-verify-card reveal" id="farmerVerifyCard">
+          <div class="card-title-row">
+            <div>
+              <h3>🪪 Onay bekleyen çiftçiler (ÇKS / TÜRKVET) <span class="count-badge count-badge-warn" id="pendingFarmerCount">0</span></h3>
+              <p class="muted small">Yeni kayıt olan çiftçilerin ÇKS / TÜRKVET numarası ve belgeleri Planlamacı veya Yönetici tarafından onaylandığında ekim yetkisi açılır.</p>
+            </div>
+            <code class="api-tag">PATCH /farmers/{id}/verify</code>
+          </div>
+          <div id="farmerVerifyList"><!-- JS --></div>
+        </div>
+
         <!-- KAYITLI EKİM PLANLARI -->
         <div class="card plans-card reveal">
           <div class="card-title-row">
             <h3>Kayıtlı ekim planları <span class="count-badge" id="planCount">0</span></h3>
-            <code class="api-tag">GET / POST /api/v1/plans</code>
+            <div class="export-actions" id="exportActions">
+              <button type="button" class="btn btn-sm btn-outline" data-export-csv="plans" title="Excel uyumlu CSV indir">📊 Ekim Planları (CSV)</button>
+              <button type="button" class="btn btn-sm btn-outline" data-export-csv="quotas" title="Havza kota doluluk özetini CSV indir">📊 Havza Kota Özeti (CSV)</button>
+            </div>
           </div>
           <div id="plansTable"><!-- JS --></div>
         </div>
@@ -578,57 +629,124 @@
     </div>
   </footer>
 
-  <!-- ============ GİRİŞ MODALI (JWT) ============ -->
+  <!-- ============ GİRİŞ & YENİ ÇİFTÇİ KAYDI MODALI (JWT) ============ -->
   <div class="modal-backdrop is-hidden" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
     <div class="modal-card">
       <div class="modal-head">
         <div>
-          <span class="eyebrow">JWT Kimlik Doğrulama</span>
-          <h3 id="authModalTitle">HavzaPlan Giriş</h3>
+          <span class="eyebrow">JWT Kimlik Doğrulama &amp; ÇKS Kayıt</span>
+          <h3 id="authModalTitle">HavzaPlan Hesap</h3>
         </div>
         <button type="button" class="modal-close" id="authModalClose" aria-label="Pencereyi kapat">✕</button>
       </div>
 
-      <p class="small muted" id="authModalReason" style="margin-bottom:14px">Rolünüze göre yetkileri açmak için kullanıcı adı ve şifrenizle giriş yapın.</p>
+      <div class="auth-tabs" role="tablist" aria-label="Hesap işlemleri">
+        <button type="button" class="auth-tab active" data-auth-tab="login" role="tab" aria-selected="true">🔐 Giriş Yap</button>
+        <button type="button" class="auth-tab" data-auth-tab="register" role="tab" aria-selected="false">📝 Yeni Çiftçi Kaydı</button>
+      </div>
 
-      <form id="loginForm" novalidate>
-        <label class="field">
-          <span>Kullanıcı adı veya e-posta</span>
-          <input type="text" id="loginUsername" autocomplete="username" placeholder="ör. admin, planlamaci veya ciftci" required />
-        </label>
-        <label class="field">
-          <span>Şifre</span>
-          <div class="pw-wrap">
-            <input type="password" id="loginPassword" autocomplete="current-password" placeholder="Şifrenizi girin" required />
-            <button type="button" class="pw-toggle" id="pwToggle" aria-label="Şifreyi göster/gizle">👁</button>
+      <!-- SEKME 1: GİRİŞ -->
+      <div class="auth-pane active" data-auth-pane="login">
+        <p class="small muted" id="authModalReason" style="margin-bottom:14px">Rolünüze göre yetkileri açmak için kullanıcı adı ve şifrenizle giriş yapın.</p>
+
+        <form id="loginForm" novalidate>
+          <label class="field">
+            <span>Kullanıcı adı veya e-posta</span>
+            <input type="text" id="loginUsername" autocomplete="username" placeholder="ör. admin, planlamaci veya ciftci" required />
+          </label>
+          <label class="field">
+            <span>Şifre</span>
+            <div class="pw-wrap">
+              <input type="password" id="loginPassword" autocomplete="current-password" placeholder="Şifrenizi girin" required />
+              <button type="button" class="pw-toggle" id="pwToggle" aria-label="Şifreyi göster/gizle">👁</button>
+            </div>
+          </label>
+          <div class="alert alert-red is-hidden" id="loginError"></div>
+          <button type="submit" class="btn btn-primary btn-block" id="loginSubmitBtn">🔐 Giriş Yap</button>
+        </form>
+
+        <div class="demo-accounts">
+          <span class="da-title">Demo Hesap Bilgileri</span>
+          <div class="da-row">
+            <div><b>⚙️ Yönetici</b><small><code>admin</code> · <code>admin123</code></small></div>
+            <button type="button" class="btn btn-sm btn-outline" data-fill-cred="admin:admin123">Doldur</button>
           </div>
-        </label>
-        <div class="alert alert-red is-hidden" id="loginError"></div>
-        <button type="submit" class="btn btn-primary btn-block" id="loginSubmitBtn">🔐 Giriş Yap</button>
-      </form>
-
-      <div class="demo-accounts">
-        <span class="da-title">Demo Hesap Bilgileri</span>
-        <div class="da-row">
-          <div><b>⚙️ Yönetici</b><small><code>admin</code> · <code>admin123</code></small></div>
-          <button type="button" class="btn btn-sm btn-outline" data-fill-cred="admin:admin123">Doldur</button>
-        </div>
-        <div class="da-row">
-          <div><b>📋 Planlamacı</b><small><code>planlamaci</code> · <code>plan123</code></small></div>
-          <button type="button" class="btn btn-sm btn-outline" data-fill-cred="planlamaci:plan123">Doldur</button>
-        </div>
-        <div class="da-row">
-          <div><b>👨‍🌾 Çiftçi</b><small><code>ciftci</code> · <code>ciftci123</code></small></div>
-          <button type="button" class="btn btn-sm btn-outline" data-fill-cred="ciftci:ciftci123">Doldur</button>
+          <div class="da-row">
+            <div><b>📋 Planlamacı</b><small><code>planlamaci</code> · <code>plan123</code></small></div>
+            <button type="button" class="btn btn-sm btn-outline" data-fill-cred="planlamaci:plan123">Doldur</button>
+          </div>
+          <div class="da-row">
+            <div><b>👨‍🌾 Çiftçi</b><small><code>ciftci</code> · <code>ciftci123</code></small></div>
+            <button type="button" class="btn btn-sm btn-outline" data-fill-cred="ciftci:ciftci123">Doldur</button>
+          </div>
         </div>
       </div>
+
+      <!-- SEKME 2: YENİ ÇİFTÇİ KAYDI (ÇKS / TÜRKVET) -->
+      <div class="auth-pane" data-auth-pane="register">
+        <p class="small muted" style="margin-bottom:12px">Yeni çiftçi hesabınız <b>Onay Bekliyor (pending)</b> olarak kaydedilir. Planlamacı/Yönetici onayından veya simüle e-Devlet doğrulamasından sonra ekim planı oluşturabilirsiniz.</p>
+
+        <form id="registerForm" novalidate>
+          <label class="field">
+            <span>Ad Soyad</span>
+            <input type="text" id="regName" placeholder="ör. Ali Demir" maxlength="80" required />
+          </label>
+          <div class="field-row">
+            <label class="field">
+              <span>E-posta</span>
+              <input type="email" id="regEmail" placeholder="ali@ornek.tr" required />
+            </label>
+            <label class="field">
+              <span>Şifre</span>
+              <input type="password" id="regPassword" placeholder="En az 4 karakter" minlength="4" required />
+            </label>
+          </div>
+          <label class="field">
+            <span>Bağlı Olduğu Havza / İl</span>
+            <select id="regRegion" required></select>
+          </label>
+          <label class="field">
+            <span>ÇKS Barkod No <em class="opt-tag">veya TÜRKVET İşletme No</em></span>
+            <input type="text" id="regCks" placeholder="ör. CKS-2026-330912 veya TURKVET-250410" maxlength="60" required />
+          </label>
+          <label class="field">
+            <span>ÇKS Belgesi Yükle <em class="opt-tag">PDF / Görsel · Opsiyonel</em></span>
+            <input type="file" id="regDoc" accept=".pdf,image/*" class="file-input" />
+            <small class="muted" id="regDocHint">Seçilen belge Planlamacı / Yönetici onay ekranında görüntülenir (en fazla 1,5 MB).</small>
+          </label>
+          <label class="edevlet-check">
+            <input type="checkbox" id="regAutoEdevlet" />
+            <span>
+              <b>⚡ Simüle e-Devlet Doğrulaması</b>
+              <small><code>CKS-2026-...</code>, <code>CKS-2027-...</code> veya <code>TURKVET-...</code> formatındaki numaralar anında doğrulanır (<code>verified</code>). İşaretsizse onay kuyruğuna düşer.</small>
+            </span>
+          </label>
+          <div class="alert alert-red is-hidden" id="regError"></div>
+          <button type="submit" class="btn btn-primary btn-block" id="regSubmitBtn">📝 Çiftçi Kaydını Tamamla</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ RESMÎ EKİM İZİN & SU TAHSİS BELGESİ MODALI ============ -->
+  <div class="modal-backdrop is-hidden" id="certModal" role="dialog" aria-modal="true" aria-labelledby="certTitle">
+    <div class="modal-card cert-modal-card">
+      <div class="cert-toolbar no-print">
+        <strong>📄 Resmî Ekim İzin &amp; Kota Belgesi</strong>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button type="button" class="btn btn-sm btn-primary" id="certPrintBtn">🖨️ Yazdır / PDF Kaydet</button>
+          <button type="button" class="modal-close" id="certModalClose" aria-label="Belgeyi kapat">✕</button>
+        </div>
+      </div>
+      <div class="cert-sheet" id="certSheet"><!-- JS --></div>
     </div>
   </div>
 
   <div class="toast-stack" id="toasts" aria-live="polite"></div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script src="assets/js/data.js"></script>
-  <script src="assets/js/app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" crossorigin=""></script>
+  <script src="assets/js/data.js?v=2"></script>
+  <script src="assets/js/app.js?v=2"></script>
 </body>
 </html>

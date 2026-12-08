@@ -613,6 +613,125 @@ body[data-role="admin"] .up-role { background: var(--red-l); color: #8c2323; }
 .da-row small { font-size: .76rem; color: var(--muted); }
 .da-row code { background: #fff; padding: 1px 6px; border-radius: 5px; color: var(--green-d); font-weight: 600; }
 
+/* Auth Modal Tabs & Farmer Registration */
+.auth-tabs {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px;
+  background: var(--tint); border-radius: 12px; margin-bottom: 16px;
+}
+.auth-tab {
+  border: 0; background: transparent; padding: 9px 10px; border-radius: 9px;
+  font-size: .84rem; font-weight: 700; color: var(--muted); min-height: 38px; transition: all .18s;
+}
+.auth-tab.active { background: var(--surface); color: var(--green-d); box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+.auth-pane { display: none; }
+.auth-pane.active { display: block; animation: fadeUp .25s ease; }
+.file-input { padding: 9px 10px !important; font-size: .84rem !important; background: #fff !important; }
+.edevlet-check {
+  display: flex; align-items: flex-start; gap: 10px; padding: 12px; border-radius: 12px;
+  background: #edf6fc; border: 1px solid #c3dff2; margin-bottom: 14px; cursor: pointer;
+}
+.edevlet-check input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--green); flex: none; }
+.edevlet-check b { display: block; font-size: .84rem; color: #164f7a; }
+.edevlet-check small { display: block; font-size: .74rem; color: var(--ink-2); line-height: 1.4; margin-top: 2px; }
+.edevlet-check code { background: #fff; padding: 0 5px; border-radius: 4px; color: var(--green-d); }
+
+/* 🧭 Akıllı Ürün Öneri Kartı (Top 3) */
+.advisor-card { margin-bottom: 18px; border-left: 5px solid var(--green); }
+.advisor-form { display: grid; grid-template-columns: 1.3fr .85fr 1fr auto; gap: 12px; align-items: end; }
+.advisor-form .field { margin-bottom: 0; }
+.advisor-btn { min-height: 48px; padding: 0 20px; }
+.advisor-results { margin-top: 16px; }
+.adv-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.adv-item {
+  border: 1.5px solid var(--line); border-radius: 16px; padding: 16px; background: #fcfcf8;
+  display: flex; flex-direction: column; gap: 10px; position: relative; transition: border-color .2s, transform .2s;
+}
+.adv-item:hover { border-color: var(--green); transform: translateY(-2px); }
+.adv-item.rank-1 { border-color: var(--green); background: linear-gradient(180deg, #f3faf5 0%, #fff 100%); box-shadow: 0 8px 24px rgba(47,125,79,.1); }
+.adv-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.adv-rank {
+  display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px;
+  font-size: .72rem; font-weight: 800; background: var(--tint); color: var(--ink-2);
+}
+.adv-item.rank-1 .adv-rank { background: var(--green-d); color: var(--wheat); }
+.adv-name { font-size: 1.05rem; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+.adv-profit { font-size: 1.35rem; font-weight: 800; color: var(--green-d); letter-spacing: -.02em; line-height: 1.1; }
+.adv-profit small { display: block; font-size: .74rem; font-weight: 600; color: var(--muted); margin-top: 2px; }
+.adv-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.adv-meta { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; font-size: .78rem; color: var(--ink-2); }
+.adv-meta li { display: flex; justify-content: space-between; gap: 8px; }
+.adv-meta li b { color: var(--ink); }
+.adv-item .btn { margin-top: auto; }
+
+/* 🪪 Onay Bekleyen Çiftçiler & CSV Butonları */
+.farmer-verify-card { margin-top: 20px; border-left: 5px solid var(--water); }
+body[data-role="planner"] .farmer-verify-card,
+body[data-role="admin"] .farmer-verify-card { box-shadow: 0 0 0 2px rgba(47,134,201,.2), var(--shadow); }
+.export-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.plan-row-actions { display: inline-flex; gap: 6px; align-items: center; }
+.btn-cert {
+  border: 1.5px solid #bfe0ca; background: var(--green-l); color: var(--green-d);
+  padding: 5px 10px; border-radius: 10px; font-size: .76rem; font-weight: 800; white-space: nowrap; min-height: 34px;
+}
+.btn-cert:hover { background: var(--green); color: #fff; border-color: var(--green); }
+
+/* 📄 Resmî Ekim İzin & Su Tahsis Belgesi */
+.cert-modal-card { max-width: 720px; padding: 18px; }
+.cert-toolbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--line);
+}
+.cert-sheet {
+  border: 2px solid var(--green-d); border-radius: 14px; padding: 26px; background: #fff; position: relative;
+  box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 5.5px rgba(20,67,42,.25);
+}
+.cert-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding-bottom: 16px; border-bottom: 2px solid var(--green-d); margin-bottom: 18px;
+}
+.cert-emblem { display: flex; align-items: center; gap: 12px; }
+.cert-seal {
+  width: 52px; height: 52px; border-radius: 14px; background: var(--green-d); color: var(--wheat);
+  display: grid; place-items: center; font-size: 1.6rem; flex: none;
+}
+.cert-header h2 { font-size: 1.15rem; color: var(--green-dd); margin: 0; }
+.cert-header p { font-size: .78rem; color: var(--muted); }
+.cert-doc-no { text-align: right; font-family: var(--mono); }
+.cert-doc-no span { display: block; font-size: .68rem; text-transform: uppercase; color: var(--muted); font-family: var(--font); font-weight: 700; }
+.cert-doc-no b { font-size: .95rem; color: var(--green-d); }
+.cert-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin-bottom: 18px; }
+.cert-cell { padding: 10px 12px; border-radius: 10px; background: #f8f9f4; border: 1px solid var(--line); }
+.cert-cell span { display: block; font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 700; }
+.cert-cell b { display: block; font-size: .96rem; color: var(--ink); margin-top: 2px; }
+.cert-cell.highlight { background: var(--green-l); border-color: #b8dfc4; }
+.cert-cell.highlight b { color: var(--green-d); font-size: 1.05rem; }
+.cert-footer {
+  display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center;
+  padding-top: 16px; border-top: 1px dashed var(--line);
+}
+.cert-stamp {
+  display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px;
+  border: 2px solid var(--green); color: var(--green-d); font-weight: 800; font-size: .82rem;
+  background: #f2faf5; margin-bottom: 8px;
+}
+.cert-qr {
+  width: 104px; height: 104px; padding: 6px; border: 1.5px solid var(--line); border-radius: 12px;
+  background: #fff; display: grid; place-items: center;
+}
+.cert-qr svg { width: 100%; height: 100%; }
+
+/* Yazdırma (PDF) Modu — yalnızca resmî izin belgesi yazdırılır */
+@media print {
+  body > *:not(#certModal) { display: none !important; }
+  #certModal {
+    position: static !important; background: #fff !important; padding: 0 !important;
+    display: block !important; overflow: visible !important;
+  }
+  .cert-modal-card { max-width: none !important; box-shadow: none !important; padding: 0 !important; }
+  .no-print { display: none !important; }
+  .cert-sheet { box-shadow: none !important; page-break-inside: avoid; }
+}
+
 /* Climate & Drought Stress Test */
 .climate-bar { margin-bottom: 18px; border-left: 5px solid var(--water); }
 .cb-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
@@ -774,6 +893,8 @@ body[data-role="admin"] .admin-editor-card { border-color: rgba(231,183,67,.55);
   .auth-mobile { display: flex; }
   .cb-sliders { grid-template-columns: 1fr; gap: 12px; }
   .leaflet-wrap { height: 320px; }
+  .advisor-form { grid-template-columns: 1fr 1fr; }
+  .adv-grid { grid-template-columns: 1fr; }
   .nav-links {
     position: fixed; top: var(--nav-h); left: 0; right: 0; bottom: 0; z-index: 49;
     flex-direction: column; gap: 2px; margin: 0;
@@ -849,6 +970,12 @@ body[data-role="admin"] .admin-editor-card { border-color: rgba(231,183,67,.55);
   .health-legend { grid-template-columns: 1fr; }
   .leaflet-wrap { height: 280px; }
   .qt-btn { width: 100%; text-align: left; }
+  .advisor-form { grid-template-columns: 1fr; }
+  .cert-sheet { padding: 16px; }
+  .cert-header { flex-direction: column; align-items: flex-start; }
+  .cert-doc-no { text-align: left; }
+  .cert-grid { grid-template-columns: 1fr; }
+  .cert-footer { grid-template-columns: 1fr; justify-items: start; }
 
   /* Tablo → kart görünümü */
   .table thead { display: none; }

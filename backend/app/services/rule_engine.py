@@ -738,3 +738,125 @@ def simulate_plan(
         "alternatives": alts,
         "hubs": hubs,
     }
+
+
+def recommend_top_crops(
+    conn: sqlite3.Connection,
+    region_id: str,
+    area: float,
+    infra: str = "all",
+    prev_product_id: Optional[str] = None,
+    temp_delta: float = 0.0,
+    rain_delta: float = 0.0,
+) -> dict[str, Any]:
+    """Seçilen havza, dönüm ve altyapı için fiyat şoku riski olmayan en kârlı 3 ürünü sıralar."""
+    reg_row = conn.execute("SELECT * FROM regions WHERE id = ?", (region_id,)).fetchone()
+    if not reg_row:
+        raise ValueError("Havza bulunamadı.")
+    reg = dict(reg_row)
+    crisis_set = get_crisis_set(conn)
+
+    prev_prod = None
+    if prev_product_id:
+        pr = conn.execute("SELECT * FROM products WHERE id = ?", (prev_product_id,)).fetchone()
+        if pr:
+            prev_prod = dict(pr)
+
+    rows = conn.execute(
+        """SELECT r.id AS rule_id, r.region_id, r.product_id, r.is_primary_hub,
+                  r.max_quota_decare, r.current_planned_decare,
+                  p.name, p.icon, p.category, p.infra, p.family,
+                  p.water_need_per_decare_m3, p.drought_tolerant, p.min_temp, p.max_temp,
+                  p.yield_kg_per_decare, p.base_price_tl_per_kg, p.cost_tl_per_decare,
+                  p.basin_subsidy_tl_per_decare, p.plant_months, p.harvest_months
+           FROM region_product_rules r
+           JOIN products p ON p.id = r.product_id
+           WHERE r.region_id = ?""",
+        (region_id,),
+    ).fetchall()
+
+    eff_bud = effective_budget(reg, rain_delta)
+    candidates = []
+    excluded_count = 0
+
+    for row in rows:
+        d = dict(row)
+        prod_d = {**d, "id": d["product_id"]}
+        if infra != "all" and prod_d["infra"] != infra:
+            continue
+
+        st = evaluate_rule_status(reg, prod_d, d, crisis_set, temp_delta, rain_delta)
+        remaining = d["max_quota_decare"] - d["current_planned_decare"]
+        fill_after = (d["current_planned_decare"] + area) / d["max_quota_decare"]
+        water_need = area * prod_d["water_need_per_decare_m3"]
+        limit = eff_bud * (1.0 if prod_d["drought_tolerant"] else WATER_CRITICAL)
+        water_ok = (reg["used_water_m3"] + water_need) <= limit
+
+        if st["code"] == "locked" or remaining < area or not water_ok:
+            excluded_count += 1
+            continue
+
+        rot = evaluate_rotation(prev_prod, prod_d)
+        econ = compute_crop_economics(
+            prod_d, reg, d, area, fill_after,
+            in_crisis=(d["product_id"] in crisis_set),
+            switch_bonus=False,
+            rotation_yield_factor=rot["yield_factor"],
+        )
+
+        # Fiyat şoku riski olmayanlar kesin öncelikli; hiç risksiz ürün yoksa düşük şoklu olanlar listelenir
+        shock_free = econ["price_shock_pct"] == 0.0
+        reasons = []
+        if shock_free:
+            reasons.append("İstikrarlı fiyat (%0 şok)")
+        else:
+            reasons.append(f"Düşük yığılma (-%{round(econ['price_shock_pct'])})")
+        if d["is_primary_hub"]:
+            reasons.append("Anavatan havzası primi")
+        if prod_d["drought_tolerant"]:
+            reasons.append("Kuraklığa dayanıklı")
+        if rot["yield_factor"] > 1.0:
+            reasons.append("Baklagil sonrası verim bonusu")
+        if reg["livestock"] and prod_d["category"] == "yem":
+            reasons.append("Yem bitkisi öncelikli desteği")
+
+        candidates.append({
+            "product_id": d["product_id"],
+            "name": d["name"],
+            "icon": d["icon"],
+            "infra": d["infra"],
+            "infra_label": INFRA_LABELS.get(d["infra"], d["infra"]),
+            "is_primary_hub": bool(d["is_primary_hub"]),
+            "drought_tolerant": bool(prod_d["drought_tolerant"]),
+            "shock_free": shock_free,
+            "price_shock_pct": econ["price_shock_pct"],
+            "fill_after": round(fill_after, 4),
+            "remaining_decare": round(remaining),
+            "water_need_m3": round(water_need),
+            "water_per_decare_m3": prod_d["water_need_per_decare_m3"],
+            "net_expected_tl": econ["net_expected_tl"],
+            "net_per_decare_tl": econ["net_per_decare_tl"],
+            "subsidy_total_tl": econ["subsidy_total_tl"],
+            "subsidy_per_decare_tl": econ["subsidy_per_decare_tl"],
+            "tl_per_m3_water": econ["tl_per_m3_water"],
+            "plant_months": prod_d["plant_months"],
+            "harvest_months": prod_d["harvest_months"],
+            "reasons": reasons[:3],
+            "_sort": (0 if shock_free else 1, -econ["net_expected_tl"]),
+        })
+
+    candidates.sort(key=lambda c: c["_sort"])
+    top3 = candidates[:3]
+    for item in top3:
+        item.pop("_sort", None)
+
+    return {
+        "region_id": region_id,
+        "region_short": reg["short_name"],
+        "region_name": reg["name"],
+        "area_decare": area,
+        "infra": infra,
+        "total_eligible": len(candidates),
+        "excluded_count": excluded_count,
+        "recommendations": top3,
+    }
