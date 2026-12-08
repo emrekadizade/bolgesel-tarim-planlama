@@ -635,34 +635,6 @@ body[data-role="admin"] .up-role { background: var(--red-l); color: #8c2323; }
 .edevlet-check small { display: block; font-size: .74rem; color: var(--ink-2); line-height: 1.4; margin-top: 2px; }
 .edevlet-check code { background: #fff; padding: 0 5px; border-radius: 4px; color: var(--green-d); }
 
-/* 🧭 Akıllı Ürün Öneri Kartı (Top 3) */
-.advisor-card { margin-bottom: 18px; border-left: 5px solid var(--green); }
-.advisor-form { display: grid; grid-template-columns: 1.3fr .85fr 1fr auto; gap: 12px; align-items: end; }
-.advisor-form .field { margin-bottom: 0; }
-.advisor-btn { min-height: 48px; padding: 0 20px; }
-.advisor-results { margin-top: 16px; }
-.adv-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.adv-item {
-  border: 1.5px solid var(--line); border-radius: 16px; padding: 16px; background: #fcfcf8;
-  display: flex; flex-direction: column; gap: 10px; position: relative; transition: border-color .2s, transform .2s;
-}
-.adv-item:hover { border-color: var(--green); transform: translateY(-2px); }
-.adv-item.rank-1 { border-color: var(--green); background: linear-gradient(180deg, #f3faf5 0%, #fff 100%); box-shadow: 0 8px 24px rgba(47,125,79,.1); }
-.adv-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.adv-rank {
-  display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px;
-  font-size: .72rem; font-weight: 800; background: var(--tint); color: var(--ink-2);
-}
-.adv-item.rank-1 .adv-rank { background: var(--green-d); color: var(--wheat); }
-.adv-name { font-size: 1.05rem; font-weight: 800; display: flex; align-items: center; gap: 8px; }
-.adv-profit { font-size: 1.35rem; font-weight: 800; color: var(--green-d); letter-spacing: -.02em; line-height: 1.1; }
-.adv-profit small { display: block; font-size: .74rem; font-weight: 600; color: var(--muted); margin-top: 2px; }
-.adv-tags { display: flex; flex-wrap: wrap; gap: 5px; }
-.adv-meta { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; font-size: .78rem; color: var(--ink-2); }
-.adv-meta li { display: flex; justify-content: space-between; gap: 8px; }
-.adv-meta li b { color: var(--ink); }
-.adv-item .btn { margin-top: auto; }
-
 /* 🪪 Onay Bekleyen Çiftçiler & CSV Butonları */
 .farmer-verify-card { margin-top: 20px; border-left: 5px solid var(--water); }
 body[data-role="planner"] .farmer-verify-card,
@@ -893,8 +865,6 @@ body[data-role="admin"] .admin-editor-card { border-color: rgba(231,183,67,.55);
   .auth-mobile { display: flex; }
   .cb-sliders { grid-template-columns: 1fr; gap: 12px; }
   .leaflet-wrap { height: 320px; }
-  .advisor-form { grid-template-columns: 1fr 1fr; }
-  .adv-grid { grid-template-columns: 1fr; }
   .nav-links {
     position: fixed; top: var(--nav-h); left: 0; right: 0; bottom: 0; z-index: 49;
     flex-direction: column; gap: 2px; margin: 0;
@@ -970,7 +940,6 @@ body[data-role="admin"] .admin-editor-card { border-color: rgba(231,183,67,.55);
   .health-legend { grid-template-columns: 1fr; }
   .leaflet-wrap { height: 280px; }
   .qt-btn { width: 100%; text-align: left; }
-  .advisor-form { grid-template-columns: 1fr; }
   .cert-sheet { padding: 16px; }
   .cert-header { flex-direction: column; align-items: flex-start; }
   .cert-doc-no { text-align: left; }

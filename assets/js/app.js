@@ -607,7 +607,7 @@
 
   function fillRegionSelect() {
     const opts = app.regions.map((r) => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
-    for (const sel of [simRegion, $('#advRegion'), $('#regRegion')]) {
+    for (const sel of [simRegion, $('#regRegion')]) {
       if (!sel) continue;
       const cur = sel.value || 'akdeniz';
       sel.innerHTML = opts;
@@ -962,59 +962,6 @@
     } catch (err) {
       toast(err.message, '⛔');
     }
-  }
-
-  /* ---------------- 🧭 Akıllı 3 Ürün Önerisi ---------------- */
-  async function runAdvisor() {
-    const regId = $('#advRegion').value || 'akdeniz';
-    const area = Math.max(1, Math.round(+$('#advArea').value || 26));
-    const infra = $('#advInfra').value || 'all';
-    try {
-      const data = await api('/plans/recommend', {
-        method: 'POST',
-        body: JSON.stringify({
-          region_id: regId,
-          area_decare: area,
-          infra,
-          prev_product_id: simPrevProduct.value || null,
-          temp_delta: app.tempDelta,
-          rain_delta: app.rainDelta,
-        }),
-      });
-      renderAdvisorResults(data);
-    } catch (err) {
-      toast(err.message, '⛔');
-    }
-  }
-
-  function renderAdvisorResults(data) {
-    const list = data.recommendations || [];
-    if (!list.length) {
-      $('#advisorResults').innerHTML = `<div class="plans-empty">Seçilen havza, dönüm ve altyapı için şu an uygun (kilitsiz) ürün bulunamadı. Altyapıyı <b>Tümü</b> yapmayı veya dönümü düşürmeyi deneyin.</div>`;
-      return;
-    }
-    const medals = ['🥇 #1 En Avantajlı', '🥈 #2 Güçlü Alternatif', '🥉 #3 Dengeli Seçenek'];
-    $('#advisorResults').innerHTML = `
-      <div class="adv-grid">${list.map((it, idx) => `
-        <div class="adv-item ${idx === 0 ? 'rank-1' : ''}">
-          <div class="adv-top">
-            <span class="adv-rank">${medals[idx] || `#${idx + 1}`}</span>
-            <span class="badge ${it.shock_free ? 'badge-green' : 'badge-yellow'}">${it.shock_free ? 'İstikrarlı Fiyat' : `-%${Math.round(it.price_shock_pct)} Şok`}</span>
-          </div>
-          <div class="adv-name"><span>${it.icon}</span><span>${esc(it.name)}</span></div>
-          <div class="adv-profit">${tl(it.net_expected_tl)}<small>Tahmini net kazanç (${fmt(data.area_decare)} dönüm · ${tl(it.net_per_decare_tl)}/dönüm)</small></div>
-          <div class="adv-tags">${it.reasons.map((r) => `<span class="badge badge-water">${esc(r)}</span>`).join('')}</div>
-          <ul class="adv-meta">
-            <li><span>Havza desteği</span><b>+${tl(it.subsidy_total_tl)} (${fmt(it.subsidy_per_decare_tl)} ₺/dönüm)</b></li>
-            <li><span>Su ihtiyacı</span><b>${km3(it.water_need_m3)} (${fmt(it.water_per_decare_m3)} m³/dönüm)</b></li>
-            <li><span>Plan sonrası kota</span><b>${pct(it.fill_after)} · kalan ${fmt(it.remaining_decare)} dönüm</b></li>
-            <li><span>Ekim / Hasat</span><b>${esc(it.plant_months)}</b></li>
-          </ul>
-          <button type="button" class="btn btn-sm ${idx === 0 ? 'btn-primary' : 'btn-outline'} btn-block" data-adv-apply="${data.region_id}:${it.product_id}:${data.area_decare}">
-            Simülatöre Aktar →
-          </button>
-        </div>`).join('')}
-      </div>`;
   }
 
   /* ---------------- 🪪 Onay Bekleyen Çiftçiler (ÇKS / TÜRKVET) ---------------- */
@@ -1396,19 +1343,6 @@
         return;
       }
 
-      const advApply = e.target.closest('[data-adv-apply]');
-      if (advApply) {
-        const [rg, pr, ar] = advApply.dataset.advApply.split(':');
-        simRegion.value = rg;
-        await fillProductSelect(pr);
-        simArea.value = ar;
-        renderPreview();
-        app.swappedFrom = null;
-        $('#simForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
-        await runSimulation(false);
-        return;
-      }
-
       const vfBtn = e.target.closest('[data-verify-farmer]');
       if (vfBtn) {
         await verifyFarmer(+vfBtn.dataset.farmerId, vfBtn.dataset.verifyFarmer);
@@ -1672,9 +1606,6 @@
       }
     });
 
-    // Akıllı 3 Ürün Önerisi formu
-    $('#advisorForm').addEventListener('submit', (e) => { e.preventDefault(); runAdvisor(); });
-
     // Resmî Belge modalı
     $('#certModalClose').addEventListener('click', closeCertModal);
     $('#certModal').addEventListener('click', (e) => { if (e.target === $('#certModal')) closeCertModal(); });
@@ -1746,11 +1677,7 @@
       await refreshAll(false);
       initLeaflet();
       renderMap();
-      // İlk açılışta Akıllı 3 Ürün Önerisi + Anamur Domates (26 dönüm) hazır gelsin
-      $('#advRegion').value = 'akdeniz';
-      $('#advArea').value = 26;
-      await runAdvisor();
-
+      // İlk açılışta Anamur Domates (26 dönüm) simülasyonu hazır gelsin
       simRegion.value = 'akdeniz';
       await fillProductSelect('domates');
       simPrevProduct.value = 'domates';
