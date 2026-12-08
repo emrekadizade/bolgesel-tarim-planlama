@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: bolgesel-tarim-planlama
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: HAVZAPLAN_SECRET_KEY
+        generateValue: true

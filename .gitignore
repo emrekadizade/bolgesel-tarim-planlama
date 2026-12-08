@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+
+# Yerel veritabanı ve ortam değişkenleri
+backend/havzaplan.db
+*.db
+.env
+
+# macOS / Editör
+.DS_Store
+.vscode/
+.idea/

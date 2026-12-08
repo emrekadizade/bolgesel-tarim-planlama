@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#14432a" />
+  <meta name="description" content="Bölgesel Tarımsal Üretim Planlama ve Kota Yönetim Sistemi — veri odaklı karar destek, fiyat şoku analizi ve bölgesel kota yönetim platformu." />
+  <title>HavzaPlan · Bölgesel Tarımsal Üretim Planlama Sistemi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌾</text></svg>" />
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body data-role="guest">
+
+  <!-- ============ NAV ============ -->
+  <header class="nav" id="nav">
+    <div class="container nav-inner">
+      <a href="#top" class="brand" aria-label="HavzaPlan ana sayfa">
+        <span class="brand-mark">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3c5 6 8 10.5 8 15a8 8 0 0 1-16 0c0-4.5 3-9 8-15Z" fill="currentColor" opacity=".25"/><path d="M16 29V12M16 18l-5-4M16 22l5-4M16 14l4-3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>
+        </span>
+        <span class="brand-text">Havza<b>Plan</b></span>
+      </a>
+
+      <nav class="nav-links" id="navLinks" aria-label="Ana menü">
+        <a href="#panel">Havza Paneli</a>
+        <a href="#simulator">Simülatör</a>
+        <a href="#kriz">Yönetim</a>
+        <a href="#moduller">Modüller</a>
+        <a href="#mimari">Mimari</a>
+        <div class="auth-mobile" id="authMobile"><!-- JS --></div>
+      </nav>
+
+      <div class="auth-desktop" id="authDesktop"><!-- JS --></div>
+
+      <button class="burger" id="burger" aria-label="Menüyü aç" aria-expanded="false" aria-controls="navLinks">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <main id="top">
+
+    <!-- ============ HERO ============ -->
+    <section class="hero">
+      <div class="hero-bg" aria-hidden="true"></div>
+      <div class="container hero-grid">
+        <div class="hero-copy reveal">
+          <div class="hero-pills">
+            <span class="pill pill-light">🌾 Veri odaklı karar destek platformu</span>
+            <a href="/docs" target="_blank" rel="noopener" class="pill pill-api" id="apiStatusPill">
+              <i class="api-dot"></i> FastAPI Canlı · Swagger
+            </a>
+          </div>
+          <h1>Bölgesel Tarımsal Üretim Planlama <span>ve Kota Yönetim Sistemi</span></h1>
+          <p class="lead">Plansız ekim, arz fazlasına bağlı <b>fiyat şoku</b> ve bilinçsiz su tüketimine karşı; her havzayı iklimine, su bütçesine ve çiftçi kârlılığına göre planlayan akıllı kota platformu.</p>
+          <div class="hero-actions">
+            <a href="#simulator" class="btn btn-wheat btn-lg">Fiyat Şoku &amp; Ekim Simülasyonu
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+            <a href="#panel" class="btn btn-ghost-light btn-lg">Havza Haritası</a>
+          </div>
+          <div class="hero-kpis" id="heroKpis"><!-- JS --></div>
+        </div>
+
+        <div class="hero-card reveal" aria-label="Canlı kota özeti">
+          <div class="hc-head">
+            <div>
+              <span class="hc-eyebrow">Canlı Kota Sayacı · SQLite/FastAPI</span>
+              <strong>Sezon 2027</strong>
+            </div>
+            <span class="live-dot">Canlı</span>
+          </div>
+          <div id="heroMeters"><!-- JS --></div>
+          <div class="hc-legend">
+            <span><i class="dot dot-green"></i>%0–70 Dengeli</span>
+            <span><i class="dot dot-yellow"></i>%71–99 Fiyat Şoku</span>
+            <span><i class="dot dot-red"></i>%100 Kilitli</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ROL BİLGİ ŞERİDİ ============ -->
+    <div class="role-banner" id="roleBanner">
+      <div class="container role-banner-inner">
+        <div class="rb-copy" id="roleBannerText"><!-- JS --></div>
+        <div class="rb-actions" id="roleBannerActions"><!-- JS --></div>
+      </div>
+    </div>
+
+    <!-- ============ AMAÇ / SORUNLAR ============ -->
+    <section class="section" id="sorunlar">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">01 · Projenin Amacı</span>
+          <h2>Çözdüğümüz üç temel sorun</h2>
+          <p>Türkiye'de tarımsal üretimin sürdürülebilirliği; arz-talep dengesi, iklim uyumu ve su yönetimi üzerine kurulmalı.</p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card problem reveal">
+            <div class="problem-icon ic-wheat">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-5 4 4 8-8" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 7l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".4"/><path d="M15 8h5v5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+            </div>
+            <h3>Arz-Talep Dengesizliği &amp; Fiyat Şoku</h3>
+            <p><b>Örümcek Ağı Teoremi:</b> Geçen yıl kârlı olan ürüne tüm bölgelerin aynı anda yönelmesi hasatta fiyatları %30–45 çökertir. Sistem, <b>bölgesel kota</b> ve <b>ekonomik uyarılarla</b> bunu önler.</p>
+            <svg class="cobweb" viewBox="0 0 220 80" aria-hidden="true">
+              <polyline points="0,60 30,15 60,62 90,20 120,55 150,28 180,48 220,38" fill="none" stroke="#d64545" stroke-width="2" stroke-dasharray="4 4" opacity=".6"/>
+              <polyline points="0,40 40,38 80,41 120,39 160,40 220,39" fill="none" stroke="#2f7d4f" stroke-width="3" stroke-linecap="round"/>
+              <text x="0" y="78" font-size="9" fill="#7a8579">Plansız fiyat çöküşü vs. kota ile denge</text>
+            </svg>
+          </article>
+
+          <article class="card problem reveal">
+            <div class="problem-icon ic-green">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" fill="none"/><path d="M3.5 9h17M3.5 15h17M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>
+            </div>
+            <h3>İklim ve Coğrafi Uyum</h3>
+            <p>Her bölge kendi ekolojik karakterine en uygun ürünlerde uzmanlaşır.</p>
+            <ul class="mini-list">
+              <li><span>🍋</span> Anamur / Akdeniz → Muz, Narenciye &amp; Çilek</li>
+              <li><span>🟣</span> Ege / Menderes → İncir, Zeytin &amp; Üzüm</li>
+              <li><span>🌰</span> Karadeniz → Fındık &amp; Çay · <span>🍑</span> Doğu → Kayısı &amp; Yem</li>
+            </ul>
+          </article>
+
+          <article class="card problem reveal">
+            <div class="problem-icon ic-water">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 5 6.5 8.5 6.5 12a6.5 6.5 0 0 1-13 0C5.5 11.5 8 8 12 3Z" stroke="currentColor" stroke-width="2" fill="none"/><path d="M9 15a3 3 0 0 0 3 3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+            </div>
+            <h3>Su Bütçesi &amp; Kuraklık</h3>
+            <p>Havzaların yenilenebilir su kapasitesi takip edilir; su stresi yaşayan bölgelerde (ör. İç Anadolu) yüksek su tüketen ürünler sınırlandırılır, yeraltı suyu korunur.</p>
+            <div class="water-mini" id="waterMini"><!-- JS --></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ HAVZA PANELİ + İKLİM STRESİ + HARİTA ============ -->
+    <section class="section section-tint" id="panel">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">02 · Havza Kural Motoru &amp; İklim Stresi</span>
+          <h2>Etkileşimli Türkiye havza haritası</h2>
+          <p>Ülke idari sınırlar yerine <b>iklimsel ve tarımsal havzalara</b> ayrılır. Haritadan havza seçin, sıcaklık ve yağış senaryolarının su bütçesine etkisini anlık görün.</p>
+        </div>
+
+        <!-- İklim & Kuraklık Stres Testi -->
+        <div class="card climate-bar reveal" aria-label="İklim ve kuraklık stres testi">
+          <div class="cb-head">
+            <div>
+              <strong>🌡️ İklim &amp; Kuraklık Stres Testi</strong>
+              <span class="muted small">Sıcaklık artışı ve yağış azalışı tüm havzaları ve ürün kilitlerini anlık günceller</span>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline" id="climateResetBtn">Normal İklime Dön</button>
+          </div>
+          <div class="cb-sliders">
+            <label class="slider-field">
+              <div class="sf-top"><span>Yaz sıcaklık artışı</span><b id="tempDeltaVal">+0,0 °C</b></div>
+              <input type="range" id="tempDelta" min="0" max="3.5" step="0.5" value="0" />
+            </label>
+            <label class="slider-field">
+              <div class="sf-top"><span>Yağış / Su kaynağı değişimi</span><b id="rainDeltaVal">%0</b></div>
+              <input type="range" id="rainDelta" min="-40" max="0" step="5" value="0" />
+            </label>
+            <div class="cb-summary" id="climateSummary"><!-- JS --></div>
+          </div>
+        </div>
+
+        <div class="chips-scroll" id="regionChips" role="tablist" aria-label="Havza seçimi"><!-- JS --></div>
+
+        <div class="panel-grid">
+          <div class="card map-card reveal">
+            <div class="card-title-row">
+              <h3>Türkiye Havza Haritası</h3>
+              <div class="map-mode-toggle" role="group" aria-label="Harita görünümü">
+                <button type="button" class="active" data-map-mode="street">Harita</button>
+                <button type="button" data-map-mode="satellite">Uydu</button>
+                <button type="button" data-map-mode="svg">Şematik</button>
+              </div>
+            </div>
+            <div class="leaflet-wrap" id="leafletMap" aria-label="Etkileşimli Leaflet Türkiye haritası"></div>
+            <div class="map-wrap is-hidden" id="mapWrap"><!-- Fallback / Şematik SVG --></div>
+            <div class="map-legend">
+              <span><i class="dot dot-water"></i>Su kullanımı &lt; %70</span>
+              <span><i class="dot dot-yellow"></i>%70–85 Stres</span>
+              <span><i class="dot dot-red"></i>≥ %85 Kuru Tarım</span>
+              <code class="api-tag" style="margin-left:auto">GET /api/v1/regions</code>
+            </div>
+          </div>
+
+          <div class="card detail-card reveal" id="regionDetail" aria-live="polite"><!-- JS --></div>
+        </div>
+
+        <!-- Karşılaştırma Grafikleri (Su Bütçesi / Su Verimliliği / Kota Dağılımı) -->
+        <div class="card water-chart-card reveal">
+          <div class="card-title-row">
+            <div class="chart-tabs" role="tablist" aria-label="Havza grafikleri">
+              <button type="button" class="chart-tab active" data-chart-tab="water">💧 Su Bütçesi Kullanımı</button>
+              <button type="button" class="chart-tab" data-chart-tab="efficiency">₺ Su Verimliliği (₺/m³)</button>
+              <button type="button" class="chart-tab" data-chart-tab="health">📊 Kota Sağlık Dağılımı</button>
+            </div>
+            <span class="muted small" id="chartHint">Kesikli çizgi: %85 kritik eşik → yalnızca kuru tarım</span>
+          </div>
+          <div class="water-chart" id="waterChart"><!-- JS --></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SİMÜLATÖR + FİYAT ŞOKU ============ -->
+    <section class="section" id="simulator">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">03 · Dinamik Kota, Fiyat Şoku &amp; Münavebe</span>
+          <h2>Kârlılık ve ekim planı simülatörü</h2>
+          <p>Yığılma uyarısı veren bir ürünü simüle ettiğinizde sistem <b>hasatta oluşacak tahmini fiyat düşüşünü</b> hesaplar ve <b>alternatif ürüne geçmenin net gelir farkını</b> karşılaştırır.</p>
+        </div>
+
+        <!-- Hızlı Fiyat Şoku Denemeleri -->
+        <div class="quick-try-bar reveal">
+          <span class="qt-label">⚡ Hızlı fiyat şoku dene:</span>
+          <button type="button" class="qt-btn" data-quick-sim="akdeniz:limon:26:">🍋 Anamur Limon (26 dönüm · Yığılma)</button>
+          <button type="button" class="qt-btn" data-quick-sim="akdeniz:domates:26:domates">🍅 Anamur Domates (26 dönüm)</button>
+          <button type="button" class="qt-btn" data-quick-sim="akdeniz:avokado:26:">🥑 Anamur Avokado (26 dönüm)</button>
+          <button type="button" class="qt-btn" data-quick-sim="icanadolu:patates:50:patates">🥔 İç Anadolu Patates (50 dönüm)</button>
+          <button type="button" class="qt-btn" data-quick-sim="ege:incir:26:">🟣 Ege İncir (26 dönüm · Dengeli)</button>
+        </div>
+
+        <div class="sim-grid">
+          <form class="card sim-form reveal" id="simForm" novalidate>
+            <div class="card-title-row">
+              <h3>Plan bilgileri</h3>
+              <code class="api-tag">POST /api/v1/plans/simulate</code>
+            </div>
+
+            <label class="field">
+              <span>Havza</span>
+              <select id="simRegion" required></select>
+            </label>
+
+            <label class="field">
+              <span>Ekilmek istenen ürün</span>
+              <select id="simProduct" required></select>
+            </label>
+
+            <label class="field">
+              <span>Önceki sezon ekilen ürün <em class="opt-tag">Münavebe kontrolü</em></span>
+              <select id="simPrevProduct"></select>
+            </label>
+
+            <label class="field">
+              <span>Ekim alanı (dönüm) <em class="opt-tag">1 dönüm = 1.000 m²</em></span>
+              <div class="input-suffix">
+                <input type="number" id="simArea" min="1" step="1" value="26" inputmode="numeric" required />
+                <em>dönüm</em>
+              </div>
+            </label>
+            <div class="quick-chips" id="quickArea">
+              <button type="button" data-v="10">10</button>
+              <button type="button" data-v="26">26</button>
+              <button type="button" data-v="50">50</button>
+              <button type="button" data-v="100">100</button>
+              <button type="button" data-v="250">250</button>
+              <button type="button" data-v="500">500</button>
+            </div>
+
+            <div class="field-row">
+              <label class="field">
+                <span>Sezon</span>
+                <select id="simSeason">
+                  <option>2027</option>
+                  <option>2028</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Çiftçi / Planlamacı</span>
+                <input type="text" id="simUser" value="Ahmet Yılmaz" maxlength="60" />
+              </label>
+            </div>
+
+            <div class="sim-preview" id="simPreview"><!-- JS --></div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary btn-block">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4L19 6" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Simüle Et
+              </button>
+              <button type="button" class="btn btn-wheat btn-block" id="savePlanBtn" disabled>
+                Planı Kaydet
+              </button>
+            </div>
+          </form>
+
+          <div class="card sim-result reveal" id="simResult" aria-live="polite"><!-- JS --></div>
+        </div>
+
+        <!-- PLANLAMACI ONAY KUYRUĞU -->
+        <div class="card planner-card reveal" id="plannerQueueCard">
+          <div class="card-title-row">
+            <div>
+              <h3>📋 Planlamacı onay kuyruğu <span class="count-badge count-badge-warn" id="pendingCount">0</span></h3>
+              <p class="muted small">Çiftçilerin yığılma uyarısı alan planları burada il planlamacısı onayına düşer.</p>
+            </div>
+            <code class="api-tag">PATCH /planner/plans/{id}/decision</code>
+          </div>
+          <div id="plannerQueue"><!-- JS --></div>
+        </div>
+
+        <!-- KAYITLI EKİM PLANLARI -->
+        <div class="card plans-card reveal">
+          <div class="card-title-row">
+            <h3>Kayıtlı ekim planları <span class="count-badge" id="planCount">0</span></h3>
+            <code class="api-tag">GET / POST /api/v1/plans</code>
+          </div>
+          <div id="plansTable"><!-- JS --></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ KRİZ & YÖNETİM PANELİ ============ -->
+    <section class="section section-dark" id="kriz">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow eyebrow-light">04 · Bakanlık Yönetim Paneli</span>
+          <h2>Kriz modu, su tasarrufu ve kota yönetimi</h2>
+          <p>Ulusal arz fazlası oluştuğunda ikincil havzaların izni askıya alınır, üretim en verimli <b>anavatan havzasına</b> sınırlanır.</p>
+        </div>
+
+        <div class="kpi-grid" id="dashKpis"><!-- JS --></div>
+
+        <div class="crisis-grid">
+          <div class="card card-dark reveal">
+            <div class="card-title-row">
+              <div>
+                <h3>Ürün bazlı kriz modu</h3>
+                <p class="muted-light small" id="crisisRoleHint">Yalnızca <b>Yönetici</b> rolü değiştirebilir.</p>
+              </div>
+              <code class="api-tag api-tag-dark">PATCH /admin/rules/{id}/crisis-mode</code>
+            </div>
+            <div class="crisis-list" id="crisisList"><!-- JS --></div>
+          </div>
+
+          <div class="card card-dark reveal">
+            <div class="card-title-row">
+              <h3>Senaryo testleri</h3>
+              <span class="muted-light small">Faz 5 senaryoları</span>
+            </div>
+            <div class="scenario-list">
+              <button class="scenario" data-scenario="banana">
+                <span class="sc-icon">🍌</span>
+                <span><b>Muz krizi simülasyonu</b><small>Ulusal arz fazlası: muz için kriz modu açılır, Ege ve GAP kilitlenir; yalnızca Anamur aktif kalır.</small></span>
+              </button>
+              <button class="scenario" data-scenario="drought">
+                <span class="sc-icon">☀️</span>
+                <span><b>Kuraklık kısıtı</b><small>Ege havzasında yağış %20 düşer; su kullanımı kritik eşiği aşar, yalnızca kuru tarım ürünleri açık kalır.</small></span>
+              </button>
+              <button class="scenario" data-scenario="rush">
+                <span class="sc-icon">📈</span>
+                <span><b>Fındık yığılması</b><small>Karadeniz'de yeni bahçe talepleri fındık kotasını %100'e taşır; fiyat şoku ve ikame önerileri devreye girer.</small></span>
+              </button>
+              <button class="scenario scenario-reset" data-scenario="reset">
+                <span class="sc-icon">↺</span>
+                <span><b>Veritabanını sıfırla</b><small>Tüm planları, kriz modlarını ve su bütçelerini başlangıç durumuna döndürür.</small></span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- YÖNETİCİ KOTA & SU BÜTÇESİ DÜZENLEME -->
+        <div class="card card-dark admin-editor-card reveal" id="adminEditorCard">
+          <div class="card-title-row">
+            <div>
+              <h3>⚙️ Yönetici: Havza Su Bütçesi &amp; Kota Düzenleyici</h3>
+              <p class="muted-light small" id="adminEditorHint">Değişiklik yapmak için üst menüden <b>Yönetici</b> rolüne geçin.</p>
+            </div>
+            <code class="api-tag api-tag-dark">PATCH /admin/regions/{id}/water</code>
+          </div>
+          <div class="admin-editor-grid" id="adminEditor"><!-- JS --></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ MODÜLLER ============ -->
+    <section class="section" id="moduller">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">05 · Temel Modüller</span>
+          <h2>Modüller ve iş kuralları</h2>
+        </div>
+
+        <div class="grid-2">
+          <article class="card module reveal">
+            <span class="module-letter">A</span>
+            <h3>Bölge ve Havza Kural Motoru</h3>
+            <ul class="check-list">
+              <li>Ülkeyi idari sınırlardan ziyade <b>iklimsel ve tarımsal havzalara</b> ayırır.</li>
+              <li>Her ürün için <b>Birincil Havza (Anavatan)</b> ve <b>İkincil / İzinli Havzalar</b> tanımlanır.</li>
+              <li><b>Kriz Modu:</b> Ulusal arz fazlasında ikincil bölgelerin izni otomatik askıya alınır (örn. muz → yalnızca Anamur).</li>
+            </ul>
+          </article>
+
+          <article class="card module reveal">
+            <span class="module-letter">B</span>
+            <h3>Dinamik Kota &amp; Fiyat Şoku Sayacı</h3>
+            <p>Parsel bazlı ekim planları girildikçe ilgili havzanın ürün kotasından düşülür ve tahmini hasat fiyatı hesaplanır.</p>
+            <div class="quota-scale">
+              <div class="qs qs-green"><b>%0 – 70</b><span>Yeşil · Üretim izni açık, fiyat istikrarlı</span></div>
+              <div class="qs qs-yellow"><b>%71 – 99</b><span>Sarı · Yığılma uyarısı (-%18…-%38 fiyat şoku) + alternatif ürün</span></div>
+              <div class="qs qs-red"><b>%100</b><span>Kırmızı · Kota doldu, ekim kilitlenir, ikame ürün önerilir</span></div>
+            </div>
+          </article>
+
+          <article class="card module reveal">
+            <span class="module-letter">C</span>
+            <h3>Havza Su Bütçesi &amp; İklim Modülü</h3>
+            <ul class="check-list">
+              <li>Her havzanın yıllık kullanılabilir su limiti (m³) tanımlıdır.</li>
+              <li>Ürünün dönüm başına su tüketimi hesaplanarak havza bütçesinden düşülür.</li>
+              <li>Bütçesi kritik eşiğe inen bölgelerde yalnızca <b>kuraklığa dayanıklı (kuru tarım)</b> ürünlere izin verilir.</li>
+            </ul>
+            <div class="formula">
+              <span>Su ihtiyacı</span> = <span>alan (dönüm)</span> × <span>m³ / dönüm</span>
+            </div>
+          </article>
+
+          <article class="card module reveal">
+            <span class="module-letter">D</span>
+            <h3>Hayvancılık, Yem &amp; Münavebe</h3>
+            <ul class="check-list">
+              <li>Doğu Anadolu gibi hayvancılık odaklı havzalarda <b>ticari nakit ürünler kısıtlanır</b>.</li>
+              <li>Hayvan varlığıyla orantılı olarak <b>kaba yem bitkilerine</b> öncelikli izin ve destek tanımlanır.</li>
+              <li><b>Münavebe:</b> Üst üste aynı familya ekimi uyarılır, baklagil sonrası doğal azot bonusu hesaplanır.</li>
+            </ul>
+            <div class="feed-tags">
+              <span>☘️ Yonca</span><span>🌿 Korunga</span><span>🌱 Fiğ</span><span>🌽 Silajlık mısır</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ MİMARİ ============ -->
+    <section class="section section-tint" id="mimari">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">06 · Teknik Mimari</span>
+          <h2>Teknoloji ve canlı FastAPI altyapısı</h2>
+        </div>
+
+        <div class="tabs reveal">
+          <div class="tab-list" role="tablist" aria-label="Mimari sekmeleri">
+            <button role="tab" class="tab active" aria-selected="true" data-tab="stack">Teknoloji Yığını</button>
+            <button role="tab" class="tab" aria-selected="false" data-tab="db">Veritabanı</button>
+            <button role="tab" class="tab" aria-selected="false" data-tab="api">API Uç Noktaları</button>
+            <button role="tab" class="tab" aria-selected="false" data-tab="tree">Klasör Yapısı</button>
+            <button role="tab" class="tab" aria-selected="false" data-tab="git">Git Stratejisi</button>
+          </div>
+
+          <div class="tab-panel active" data-panel="stack" role="tabpanel">
+            <div class="stack-grid">
+              <div class="stack-item"><span class="st-layer">Backend (Aktif)</span><b>Python + FastAPI</b><p>Asenkron RESTful API ve otomatik <a href="/docs" target="_blank" rel="noopener" style="text-decoration:underline;color:var(--green)">OpenAPI / Swagger UI</a></p></div>
+              <div class="stack-item"><span class="st-layer">Veritabanı</span><b>SQLite / PostgreSQL</b><p>Yerel SQLite ile sıfır kurulum; PostgreSQL uyumlu şema (`backend/schema.sql`)</p></div>
+              <div class="stack-item"><span class="st-layer">Harita &amp; Grafik</span><b>Leaflet.js + SVG</b><p>Etkileşimli Türkiye havza haritası, uydu katmanı ve fiyat şoku grafikleri</p></div>
+              <div class="stack-item"><span class="st-layer">Kural Motoru</span><b>Rule &amp; Economics Engine</b><p>Kota, su bütçesi, fiyat şoku (-%), münavebe ve iklim stres testi servisleri</p></div>
+              <div class="stack-item"><span class="st-layer">Roller</span><b>Farmer / Planner / Admin</b><p>Çiftçi başvurusu, il planlamacısı onay kuyruğu ve bakanlık kriz kontrolü</p></div>
+              <div class="stack-item"><span class="st-layer">Versiyon Kontrol</span><b>Git &amp; GitHub</b><p>Branch stratejisi (`main`, `develop`, `feature/*`) ve Conventional Commits</p></div>
+            </div>
+          </div>
+
+          <div class="tab-panel" data-panel="db" role="tabpanel">
+            <div class="db-grid">
+              <div class="db-table">
+                <h4>regions <small>Bölgeler / Havzalar</small></h4>
+                <ul><li class="pk">id</li><li>name</li><li>climate_type</li><li>annual_water_budget_m3</li><li>used_water_m3</li><li>avg_altitude / avg_summer_temp</li></ul>
+              </div>
+              <div class="db-table">
+                <h4>products <small>Ürünler &amp; Ekonomi</small></h4>
+                <ul><li class="pk">id</li><li>name / family</li><li>water_need_per_decare_m3</li><li>yield_kg_per_decare</li><li>base_price_tl_per_kg</li><li>basin_subsidy_tl_per_decare</li></ul>
+              </div>
+              <div class="db-table">
+                <h4>region_product_rules <small>Kotalar &amp; Kurallar</small></h4>
+                <ul><li class="pk">id</li><li class="fk">region_id</li><li class="fk">product_id</li><li>is_primary_hub</li><li>max_quota_decare</li><li>current_planned_decare</li></ul>
+              </div>
+              <div class="db-table">
+                <h4>production_plans <small>Ekim Planları</small></h4>
+                <ul><li class="pk">id</li><li class="fk">user_id / region_id / product_id</li><li>area_decare / season_year</li><li>calculated_water_m3</li><li>estimated_net_profit_tl</li><li>price_shock_pct / approval_status</li></ul>
+              </div>
+              <div class="db-table">
+                <h4>users <small>Kullanıcılar</small></h4>
+                <ul><li class="pk">id</li><li>full_name</li><li>email</li><li>password_hash</li><li>role <em>farmer, planner, admin</em></li></ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-panel" data-panel="api" role="tabpanel">
+            <div class="endpoint-list">
+              <div class="endpoint"><span class="method get">GET</span><code>/api/v1/regions</code><p>Tüm havzaları, iklim stresi sonrası su bütçelerini ve verimliliklerini listeler</p></div>
+              <div class="endpoint"><span class="method get">GET</span><code>/api/v1/regions/{id}/allowed-products</code><p>Seçilen havzada izinli ürünleri, kota doluluklarını ve fiyat şoku riskini getirir</p></div>
+              <div class="endpoint"><span class="method post">POST</span><code>/api/v1/plans/simulate</code><p>Kota, su bütçesi, münavebe ve kârlılık / fiyat şoku karşılaştırması yapar</p></div>
+              <div class="endpoint"><span class="method post">POST</span><code>/api/v1/plans</code><p>Yeni ekim planı oluşturur (uyarılı çiftçi planları planlamacı kuyruğuna düşer)</p></div>
+              <div class="endpoint"><span class="method patch">PATCH</span><code>/api/v1/planner/plans/{id}/decision</code><p>İl planlamacısı bekleyen ekim planını onaylar veya reddeder</p></div>
+              <div class="endpoint"><span class="method patch">PATCH</span><code>/api/v1/admin/rules/{id}/crisis-mode</code><p>Arz fazlasında ikincil bölgeleri kilitleyip ana havzayı aktif tutar</p></div>
+              <div class="endpoint"><span class="method get">GET</span><code>/api/v1/dashboard/water-savings</code><p>Kurtarılan su miktarı, kota sağlığı ve havza verimlilik özetini döner</p></div>
+            </div>
+          </div>
+
+          <div class="tab-panel" data-panel="tree" role="tabpanel">
+<pre class="code-block"><code>tarım_proje/
+├── backend/
+│   ├── app/
+│   │   ├── api/routes.py          <i># FastAPI v1 uç noktaları</i>
+│   │   ├── core/config.py         <i># Eşik sabitleri ve destek katsayıları</i>
+│   │   ├── db/database.py         <i># SQLite bağlantısı ve seed yönetimi</i>
+│   │   ├── schemas/schemas.py     <i># Pydantic request/response modelleri</i>
+│   │   ├── services/rule_engine.py<i># Kota, su, fiyat şoku ve münavebe motoru</i>
+│   │   └── main.py                <i># FastAPI + statik frontend sunucu</i>
+│   ├── schema.sql                 <i># PostgreSQL DDL şeması</i>
+│   └── requirements.txt
+├── assets/
+│   ├── css/style.css              <i># Mobil uyumlu stil dosyası</i>
+│   └── js/app.js                  <i># FastAPI istemcisi, Leaflet &amp; UI mantığı</i>
+└── index.html</code></pre>
+          </div>
+
+          <div class="tab-panel" data-panel="git" role="tabpanel">
+            <div class="git-grid">
+              <div class="branch-flow">
+                <div class="branch b-main"><span>main</span><p>Her zaman kararlı ve çalışır ana sürüm</p></div>
+                <div class="branch b-dev"><span>develop</span><p>Geliştirilen özelliklerin birleştiği ana dal</p></div>
+                <div class="branch b-feat"><span>feature/&lt;ozellik-adi&gt;</span><p>feature/price-shock-engine · feature/leaflet-basin-map</p></div>
+                <div class="branch b-fix"><span>fix/&lt;hata-adi&gt;</span><p>Hata düzeltmeleri için açılan dallar</p></div>
+              </div>
+              <div>
+                <h4 class="small-head">Conventional Commits</h4>
+<pre class="code-block"><code><b class="c-feat">feat:</b> fiyat şoku ve kârlılık karşılaştırma servisi eklendi
+<b class="c-feat">feat:</b> FastAPI backend ve planlamacı onay kuyruğu bağlandı
+<b class="c-docs">docs:</b> PostgreSQL şeması ve Swagger dokümantasyonu eklendi</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ YOL HARİTASI ============ -->
+    <section class="section" id="yol-haritasi">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">07 · MVP Planı</span>
+          <h2>Geliştirme yol haritası</h2>
+        </div>
+
+        <ol class="timeline">
+          <li class="reveal"><span class="tl-num tl-done">✓</span><div><b>Faz 1 · Kurulum</b><p>FastAPI temel iskeleti, veritabanı şeması ve API dokümantasyonu hazırlandı.</p></div></li>
+          <li class="reveal"><span class="tl-num tl-done">✓</span><div><b>Faz 2 · Veri &amp; Kural Motoru</b><p>7 tarımsal havza, 36 ürün, kotalar, fiyat şoku ve münavebe kuralları işlendi.</p></div></li>
+          <li class="reveal"><span class="tl-num tl-done">✓</span><div><b>Faz 3 · API Geliştirme</b><p>Kota düşümü, su bütçesi, planlamacı onayı ve alternatif ürün uç noktaları aktif.</p></div></li>
+          <li class="reveal"><span class="tl-num tl-done">✓</span><div><b>Faz 4 · Harita &amp; Roller</b><p>Leaflet harita, iklim stres testi, fiyat şoku karşılaştırması ve rol geçişi eklendi.</p></div></li>
+          <li class="reveal"><span class="tl-num">5</span><div><b>Faz 5 · Canlı Yayın</b><p>PostgreSQL + PostGIS dağıtımı, gerçek uydu parsel verisi ve JWT kimlik doğrulama.</p></div></li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <a href="#top" class="brand brand-light"><span class="brand-text">Havza<b>Plan</b></span></a>
+        <p>Bölgesel Tarımsal Üretim Planlama ve Kota Yönetim Sistemi · FastAPI + Leaflet</p>
+      </div>
+      <div class="footer-links">
+        <a href="/docs" target="_blank" rel="noopener" class="btn btn-sm btn-ghost-light">Swagger API (/docs)</a>
+        <span class="small muted-light">Veriler yerel SQLite veritabanında saklanır.</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ============ GİRİŞ MODALI (JWT) ============ -->
+  <div class="modal-backdrop is-hidden" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">JWT Kimlik Doğrulama</span>
+          <h3 id="authModalTitle">HavzaPlan Giriş</h3>
+        </div>
+        <button type="button" class="modal-close" id="authModalClose" aria-label="Pencereyi kapat">✕</button>
+      </div>
+
+      <p class="small muted" id="authModalReason" style="margin-bottom:14px">Rolünüze göre yetkileri açmak için kullanıcı adı ve şifrenizle giriş yapın.</p>
+
+      <form id="loginForm" novalidate>
+        <label class="field">
+          <span>Kullanıcı adı veya e-posta</span>
+          <input type="text" id="loginUsername" autocomplete="username" placeholder="ör. admin, planlamaci veya ciftci" required />
+        </label>
+        <label class="field">
+          <span>Şifre</span>
+          <div class="pw-wrap">
+            <input type="password" id="loginPassword" autocomplete="current-password" placeholder="Şifrenizi girin" required />
+            <button type="button" class="pw-toggle" id="pwToggle" aria-label="Şifreyi göster/gizle">👁</button>
+          </div>
+        </label>
+        <div class="alert alert-red is-hidden" id="loginError"></div>
+        <button type="submit" class="btn btn-primary btn-block" id="loginSubmitBtn">🔐 Giriş Yap</button>
+      </form>
+
+      <div class="demo-accounts">
+        <span class="da-title">Demo Hesap Bilgileri</span>
+        <div class="da-row">
+          <div><b>⚙️ Yönetici</b><small><code>admin</code> · <code>admin123</code></small></div>
+          <button type="button" class="btn btn-sm btn-outline" data-fill-cred="admin:admin123">Doldur</button>
+        </div>
+        <div class="da-row">
+          <div><b>📋 Planlamacı</b><small><code>planlamaci</code> · <code>plan123</code></small></div>
+          <button type="button" class="btn btn-sm btn-outline" data-fill-cred="planlamaci:plan123">Doldur</button>
+        </div>
+        <div class="da-row">
+          <div><b>👨‍🌾 Çiftçi</b><small><code>ciftci</code> · <code>ciftci123</code></small></div>
+          <button type="button" class="btn btn-sm btn-outline" data-fill-cred="ciftci:ciftci123">Doldur</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toasts" aria-live="polite"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
