@@ -706,9 +706,9 @@ body[data-role="admin"] .farmer-verify-card { box-shadow: 0 0 0 2px rgba(47,134,
   .cert-sheet { box-shadow: none !important; page-break-inside: avoid; }
 }
 
-/* District / Province Search Bar (30 Havza / 973 İlçe) */
+/* Province / Basin Search Bar (81 İl → 30 Havza) */
 .district-bar { margin-bottom: 14px; padding: 18px 20px; border-left: 5px solid var(--green); position: relative; z-index: 20; }
-.db-grid-bar { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 12px; align-items: end; }
+.db-grid-bar { display: grid; grid-template-columns: 1.5fr 1fr; gap: 12px; align-items: end; }
 .db-grid-bar .field { margin-bottom: 0; }
 .search-wrap { position: relative; }
 .search-dropdown {
@@ -723,18 +723,6 @@ body[data-role="admin"] .farmer-verify-card { box-shadow: 0 0 0 2px rgba(47,134,
 }
 .sd-item:hover { background: var(--green-l); }
 .sd-item small { color: var(--muted); font-size: .74rem; }
-.district-profile {
-  background: linear-gradient(135deg, #eef8f1, #f6fbf7); border: 1.5px solid #bfe0ca;
-  border-radius: 14px; padding: 12px 14px; margin-bottom: 14px;
-}
-.district-profile .dp-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-.district-profile b { font-size: .95rem; color: var(--green-d); }
-.district-profile .dp-meta { font-size: .78rem; color: var(--ink-2); margin-top: 4px; }
-.district-profile .dp-crops { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
-.marker-cluster-small, .marker-cluster-medium, .marker-cluster-large { background-color: rgba(47,125,79,.28) !important; }
-.marker-cluster-small div, .marker-cluster-medium div, .marker-cluster-large div {
-  background-color: var(--green-d) !important; color: #fff !important; font-family: var(--font); font-weight: 800;
-}
 
 /* Climate & Drought Stress Test */
 .climate-bar { margin-bottom: 18px; border-left: 5px solid var(--water); }
