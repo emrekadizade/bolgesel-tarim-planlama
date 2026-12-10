@@ -706,10 +706,17 @@ body[data-role="admin"] .farmer-verify-card { box-shadow: 0 0 0 2px rgba(47,134,
   .cert-sheet { box-shadow: none !important; page-break-inside: avoid; }
 }
 
-/* Province / Basin Search Bar (81 İl → 30 Havza) */
+/* Province -> District -> Basin Search Bar */
 .district-bar { margin-bottom: 14px; padding: 18px 20px; border-left: 5px solid var(--green); position: relative; z-index: 20; }
-.db-grid-bar { display: grid; grid-template-columns: 1.5fr 1fr; gap: 12px; align-items: end; }
+.db-grid-bar { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 12px; align-items: end; }
 .db-grid-bar .field { margin-bottom: 0; }
+.featured-district-pill {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  background: linear-gradient(135deg, #eef8f1, #f6fbf7); border: 1px solid #bfe0ca;
+  border-radius: 12px; padding: 9px 12px; margin-bottom: 12px; font-size: .82rem; color: var(--green-d);
+}
+.fdp-title b { color: var(--ink); }
+.fdp-crops { display: flex; flex-wrap: wrap; gap: 5px; }
 .search-wrap { position: relative; }
 .search-dropdown {
   position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 60;

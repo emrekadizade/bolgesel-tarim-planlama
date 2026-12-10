@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌾</text></svg>" />
-  <link rel="stylesheet" href="assets/css/style.css?v=5" />
+  <link rel="stylesheet" href="assets/css/style.css?v=6" />
 </head>
 <body data-role="guest">
 
@@ -149,19 +149,23 @@
           <p>Tarım ve Orman Bakanlığı modeliyle uyumlu <b>30 tarım havzası</b> ve <b>81 il</b>. İlinizi veya havzanızı arayın ya da haritadan seçip su bütçesi ile ürün kotalarını anlık inceleyin.</p>
         </div>
 
-        <!-- 81 İl / 30 Havza Arama & Seçici -->
+        <!-- 81 İl → İlçe → 30 Havza Arama & Seçici -->
         <div class="card district-bar reveal" id="districtSearchBar">
           <div class="db-grid-bar">
             <label class="field">
-              <span>🔍 İl veya havza ara (81 il · 30 havza)</span>
+              <span>🔍 İl veya havza ara</span>
               <div class="search-wrap">
-                <input type="search" id="districtSearchInput" placeholder="ör. Mersin, Adana, Aydın, Konya, Malatya, Şanlıurfa..." autocomplete="off" />
+                <input type="search" id="districtSearchInput" placeholder="ör. Antalya, Mersin, Balıkesir, Konya, Kıyı Akdeniz..." autocomplete="off" />
                 <div class="search-dropdown is-hidden" id="districtSearchDropdown"></div>
               </div>
             </label>
             <label class="field">
-              <span>İl seç (81 İl → Havza)</span>
-              <select id="provinceSelect"><option value="">Tüm İller (81)</option></select>
+              <span>İl seç (81 İl)</span>
+              <select id="provinceSelect"><option value="">İl seçin (81)</option></select>
+            </label>
+            <label class="field">
+              <span>İlçe seç → Havza</span>
+              <select id="districtSelect" disabled><option value="">Önce il seçin</option></select>
             </label>
           </div>
         </div>
@@ -727,7 +731,7 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" crossorigin=""></script>
-  <script src="assets/js/data.js?v=5"></script>
-  <script src="assets/js/app.js?v=5"></script>
+  <script src="assets/js/data.js?v=6"></script>
+  <script src="assets/js/app.js?v=6"></script>
 </body>
 </html>

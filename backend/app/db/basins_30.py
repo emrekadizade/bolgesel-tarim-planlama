@@ -130,17 +130,27 @@ PROVINCE_TO_BASIN = {
     81: "bati_karadeniz",  # Düzce → Batı Karadeniz
 }
 
-# Özel ilçe → havza düzeltmeleri (mikroklima / kıyı geçişleri)
+# Özel ilçe → havza düzeltmeleri (çoklu havza barındıran iller: Antalya, Balıkesir vb.)
 DISTRICT_BASIN_OVERRIDES = {
+    # Balıkesir: Kıyı/Körfez ilçeleri Kaz Dağları Havzası'nda, kalan ilçeler Güney Marmara'da
+    ("Balıkesir", "Edremit"): "kuzey_ege",
+    ("Balıkesir", "Ayvalık"): "kuzey_ege",
+    ("Balıkesir", "Burhaniye"): "kuzey_ege",
+    ("Balıkesir", "Gömeç"): "kuzey_ege",
+    ("Balıkesir", "Havran"): "kuzey_ege",
     ("Balıkesir", "Bandırma"): "guney_marmara",
     ("Balıkesir", "Gönen"): "guney_marmara",
     ("Balıkesir", "Manyas"): "guney_marmara",
     ("Balıkesir", "Susurluk"): "guney_marmara",
-    ("Ankara", "Şereflikoçhisar"): "tuz_golu",
-    ("Konya", "Cihanbeyli"): "tuz_golu",
-    ("Konya", "Kulu"): "tuz_golu",
+    # Antalya: Yayla ilçeleri Ege Yayla / Göller Havzası'nda, kıyı ilçeleri Kıyı Akdeniz'de
+    ("Antalya", "Elmalı"): "bati_akdeniz",
+    ("Antalya", "Korkuteli"): "bati_akdeniz",
+    ("Antalya", "Akseki"): "goller_bolgesi",
+    ("Antalya", "Gündoğmuş"): "goller_bolgesi",
+    ("Antalya", "İbradı"): "goller_bolgesi",
     ("Antalya", "Gazipaşa"): "orta_akdeniz",
     ("Antalya", "Alanya"): "orta_akdeniz",
+    # Trakya / Meriç geçişleri
     ("Tekirdağ", "Ergene"): "meric_ergene",
     ("Tekirdağ", "Hayrabolu"): "meric_ergene",
     ("Tekirdağ", "Malkara"): "meric_ergene",
@@ -425,6 +435,20 @@ FLAGSHIP_DISTRICT_CROPS = {
     ("Osmaniye", "Kadirli"): ["yerfistigi", "misir", "bugday", "soya"],
     ("Antalya", "Kumluca"): ["domates", "salatalik", "biber", "portakal"],
     ("Antalya", "Serik"): ["domates", "salatalik", "biber", "nar"],
+    ("Antalya", "Elmalı"): ["elma", "armut", "bugday", "arpa"],
+    ("Antalya", "Korkuteli"): ["armut", "elma", "ceviz", "bugday"],
+    ("Antalya", "Demre"): ["domates", "biber", "salatalik", "portakal"],
+    ("Balıkesir", "Edremit"): ["zeytin", "seftali", "mandalina"],
+    ("Balıkesir", "Ayvalık"): ["zeytin", "domates"],
+    ("Balıkesir", "Gönen"): ["celtik", "silaj", "bugday"],
+    ("Balıkesir", "Bandırma"): ["bugday", "silaj", "aycicegi"],
+    ("Çanakkale", "Bayramiç"): ["elma", "seftali", "zeytin"],
+    ("Denizli", "Çal"): ["uzum", "elma", "ceviz"],
+    ("Denizli", "Buldan"): ["uzum", "nar", "tutun"],
+    ("Aydın", "Sultanhisar"): ["cilek", "incir", "zeytin", "portakal"],
+    ("Konya", "Hüyük"): ["cilek", "bugday", "arpa"],
+    ("Yalova", "Merkez"): ["kivi", "domates", "zeytin"],
+    ("Hakkari", "Yüksekova"): ["yonca", "korunga", "ceviz"],
     ("Isparta", "Eğirdir"): ["elma", "kiraz", "gul"],
     ("Isparta", "Merkez"): ["gul", "elma", "kiraz"],
     ("Afyonkarahisar", "Sandıklı"): ["patates", "hashas", "bugday", "pancar"],
@@ -494,8 +518,19 @@ def _load_real_coords() -> dict[tuple[str, str], tuple[float, float]]:
     return out
 
 
+def load_all_provinces() -> list[tuple[int, str, str]]:
+    """81 ili plaka sırasıyla (id, name, primary_region_id) olarak döner."""
+    raw = json.loads(RAW_PROVINCES_PATH.read_text(encoding="utf-8"))
+    provinces = raw["data"]
+    out: list[tuple[int, str, str]] = []
+    for prov in sorted(provinces, key=lambda p: int(p["id"])):
+        pid = int(prov["id"])
+        out.append((pid, prov["name"], PROVINCE_TO_BASIN.get(pid, "konya_kapali")))
+    return out
+
+
 def load_all_districts() -> list[tuple[Any, ...]]:
-    """81 il ve 973 ilçeyi gerçek OSM koordinatları + 30 havza eşleşmesiyle üretir."""
+    """81 il ve 973 ilçeyi gerçek OSM koordinatları + 30 havza eşleşmesi + öne çıkan ürünlerle üretir."""
     raw = json.loads(RAW_PROVINCES_PATH.read_text(encoding="utf-8"))
     provinces = raw["data"]
     real_coords = _load_real_coords()
@@ -537,7 +572,9 @@ def load_all_districts() -> list[tuple[Any, ...]]:
             else:
                 d_lat, d_lon = round(p_lat, 5), round(p_lon, 5)
 
-            crops = FLAGSHIP_DISTRICT_CROPS.get((pname, dname)) or basin_primary.get(basin_id, ["bugday", "arpa"])[:4]
+            featured_list = FLAGSHIP_DISTRICT_CROPS.get((pname, dname))
+            is_featured = 1 if featured_list else 0
+            crops = featured_list or basin_primary.get(basin_id, ["bugday", "arpa"])[:4]
             districts.append((
                 slug,
                 basin_id,
@@ -551,6 +588,8 @@ def load_all_districts() -> list[tuple[Any, ...]]:
                 d_lat,
                 d_lon,
                 json.dumps(crops, ensure_ascii=False),
+                is_featured,
+                json.dumps(featured_list or [], ensure_ascii=False),
             ))
 
     return districts

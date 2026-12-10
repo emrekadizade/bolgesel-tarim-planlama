@@ -85,3 +85,30 @@ CREATE TABLE IF NOT EXISTS production_plans (
     reviewer_note TEXT,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS provinces (
+    id INTEGER PRIMARY KEY,
+    name VARCHAR(64) UNIQUE NOT NULL,
+    primary_region_id VARCHAR(32) NOT NULL REFERENCES regions(id)
+);
+
+CREATE TABLE IF NOT EXISTS districts (
+    id VARCHAR(96) PRIMARY KEY,
+    region_id VARCHAR(32) NOT NULL REFERENCES regions(id) ON DELETE CASCADE,
+    province_id INTEGER NOT NULL REFERENCES provinces(id) ON DELETE CASCADE,
+    province_name VARCHAR(64) NOT NULL,
+    name VARCHAR(80) NOT NULL,
+    area_km2 INTEGER NOT NULL DEFAULT 0,
+    population INTEGER NOT NULL DEFAULT 0,
+    altitude INTEGER NOT NULL DEFAULT 0,
+    is_coastal BOOLEAN NOT NULL DEFAULT FALSE,
+    lat DOUBLE PRECISION NOT NULL,
+    lon DOUBLE PRECISION NOT NULL,
+    primary_crops TEXT NOT NULL DEFAULT '[]',
+    is_featured BOOLEAN NOT NULL DEFAULT FALSE,
+    featured_products TEXT NOT NULL DEFAULT '[]'
+);
+
+CREATE INDEX IF NOT EXISTS idx_districts_region ON districts(region_id);
+CREATE INDEX IF NOT EXISTS idx_districts_province ON districts(province_id);
+CREATE INDEX IF NOT EXISTS idx_districts_name ON districts(name);

@@ -6,7 +6,7 @@ from contextlib import contextmanager
 from typing import Iterator
 
 from app.core.config import DB_PATH
-from app.db.basins_30 import load_all_districts
+from app.db.basins_30 import load_all_districts, load_all_provinces
 from app.db.seed_data import (
     INITIAL_SAVED_WATER_M3,
     SEED_PENDING_PLANS,
@@ -104,10 +104,16 @@ CREATE TABLE IF NOT EXISTS production_plans (
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS provinces (
+    id INTEGER PRIMARY KEY,
+    name TEXT UNIQUE NOT NULL,
+    primary_region_id TEXT NOT NULL REFERENCES regions(id)
+);
+
 CREATE TABLE IF NOT EXISTS districts (
     id TEXT PRIMARY KEY,
     region_id TEXT NOT NULL REFERENCES regions(id) ON DELETE CASCADE,
-    province_id INTEGER NOT NULL,
+    province_id INTEGER NOT NULL REFERENCES provinces(id) ON DELETE CASCADE,
     province_name TEXT NOT NULL,
     name TEXT NOT NULL,
     area_km2 INTEGER NOT NULL DEFAULT 0,
@@ -116,7 +122,9 @@ CREATE TABLE IF NOT EXISTS districts (
     is_coastal INTEGER NOT NULL DEFAULT 0,
     lat REAL NOT NULL,
     lon REAL NOT NULL,
-    primary_crops TEXT NOT NULL DEFAULT '[]'
+    primary_crops TEXT NOT NULL DEFAULT '[]',
+    is_featured INTEGER NOT NULL DEFAULT 0,
+    featured_products TEXT NOT NULL DEFAULT '[]'
 );
 
 CREATE INDEX IF NOT EXISTS idx_districts_region ON districts(region_id);
@@ -150,44 +158,83 @@ def db_session() -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
-def seed_all(conn: sqlite3.Connection) -> None:
+def seed_provinces_and_districts(conn: sqlite3.Connection) -> dict[str, int]:
+    """Mevcut verileri silmeden eksik 30 havza, 81 il ve 973 ilçe kayıtlarını idempotent ekler/günceller."""
     conn.executemany(
-        """INSERT OR IGNORE INTO users
-           (id, username, full_name, email, password_hash, role, region_id,
-            cks_number, cks_document_name, verification_status)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-        SEED_USERS,
-    )
-    conn.executemany(
-        """INSERT OR IGNORE INTO regions
+        """INSERT INTO regions
            (id, name, short_name, climate_type, annual_water_budget_m3, used_water_m3,
             avg_altitude, avg_summer_temp, lon, lat, focus, livestock, cash_restricted)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(id) DO NOTHING""",
         SEED_REGIONS,
     )
     conn.executemany(
-        """INSERT OR IGNORE INTO products
+        """INSERT INTO provinces (id, name, primary_region_id)
+           VALUES (?, ?, ?)
+           ON CONFLICT(id) DO UPDATE SET
+               name = excluded.name,
+               primary_region_id = excluded.primary_region_id""",
+        load_all_provinces(),
+    )
+    conn.executemany(
+        """INSERT INTO districts
+           (id, region_id, province_id, province_name, name, area_km2, population,
+            altitude, is_coastal, lat, lon, primary_crops, is_featured, featured_products)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(id) DO UPDATE SET
+               region_id = excluded.region_id,
+               province_id = excluded.province_id,
+               province_name = excluded.province_name,
+               name = excluded.name,
+               primary_crops = excluded.primary_crops,
+               is_featured = excluded.is_featured,
+               featured_products = excluded.featured_products""",
+        load_all_districts(),
+    )
+    return {
+        "regions": conn.execute("SELECT COUNT(*) FROM regions").fetchone()[0],
+        "provinces": conn.execute("SELECT COUNT(*) FROM provinces").fetchone()[0],
+        "districts": conn.execute("SELECT COUNT(*) FROM districts").fetchone()[0],
+        "featured_districts": conn.execute("SELECT COUNT(*) FROM districts WHERE is_featured = 1").fetchone()[0],
+    }
+
+
+def seed_all(conn: sqlite3.Connection) -> None:
+    conn.executemany(
+        """INSERT INTO users
+           (id, username, full_name, email, password_hash, role, region_id,
+            cks_number, cks_document_name, verification_status)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(id) DO NOTHING""",
+        SEED_USERS,
+    )
+    conn.executemany(
+        """INSERT INTO regions
+           (id, name, short_name, climate_type, annual_water_budget_m3, used_water_m3,
+            avg_altitude, avg_summer_temp, lon, lat, focus, livestock, cash_restricted)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(id) DO NOTHING""",
+        SEED_REGIONS,
+    )
+    conn.executemany(
+        """INSERT INTO products
            (id, name, icon, category, infra, family, water_need_per_decare_m3, drought_tolerant,
             min_temp, max_temp, yield_kg_per_decare, base_price_tl_per_kg, cost_tl_per_decare,
             basin_subsidy_tl_per_decare, plant_months, harvest_months)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(id) DO NOTHING""",
         SEED_PRODUCTS,
     )
     conn.executemany(
-        """INSERT OR IGNORE INTO region_product_rules
+        """INSERT INTO region_product_rules
            (region_id, product_id, is_primary_hub, max_quota_decare, current_planned_decare)
-           VALUES (?, ?, ?, ?, ?)""",
+           VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT(region_id, product_id) DO NOTHING""",
         SEED_RULES,
     )
-    conn.executemany(
-        """INSERT OR IGNORE INTO districts
-           (id, region_id, province_id, province_name, name, area_km2, population,
-            altitude, is_coastal, lat, lon, primary_crops)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-        load_all_districts(),
-    )
+    seed_provinces_and_districts(conn)
     conn.execute(
-        "INSERT OR IGNORE INTO app_metrics (key, val) VALUES ('saved_water_m3', ?)",
+        "INSERT INTO app_metrics (key, val) VALUES ('saved_water_m3', ?) ON CONFLICT(key) DO NOTHING",
         (INITIAL_SAVED_WATER_M3,),
     )
     existing_plans = conn.execute("SELECT COUNT(*) FROM production_plans").fetchone()[0]
@@ -202,38 +249,39 @@ def seed_all(conn: sqlite3.Connection) -> None:
         )
 
 
+def _ensure_province_district_columns(conn: sqlite3.Connection) -> None:
+    """Mevcut veritabanını silmeden provinces tablosu ve districts.is_featured/featured_products kolonlarını ekler."""
+    d_cols = {r["name"] for r in conn.execute("PRAGMA table_info(districts)").fetchall()}
+    if d_cols and "is_featured" not in d_cols:
+        conn.execute("ALTER TABLE districts ADD COLUMN is_featured INTEGER NOT NULL DEFAULT 0")
+    if d_cols and "featured_products" not in d_cols:
+        conn.execute("ALTER TABLE districts ADD COLUMN featured_products TEXT NOT NULL DEFAULT '[]'")
+
+
 def init_db() -> None:
     with db_session() as conn:
-        # Eski şemadan (7 havza veya districts tablosu yoksa) otomatik 30 havza + 973 ilçe geçişi
-        tables = {r["name"] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
-        cols = [r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()] if "users" in tables else []
-        reg_cnt = conn.execute("SELECT COUNT(*) FROM regions").fetchone()[0] if "regions" in tables else 0
-        if ("districts" not in tables) or (cols and "verification_status" not in cols) or (reg_cnt and reg_cnt < 30):
-            conn.executescript(
-                """
-                DROP TABLE IF EXISTS production_plans;
-                DROP TABLE IF EXISTS crisis_flags;
-                DROP TABLE IF EXISTS region_product_rules;
-                DROP TABLE IF EXISTS districts;
-                DROP TABLE IF EXISTS regions;
-                DROP TABLE IF EXISTS users;
-                """
-            )
         conn.executescript(SCHEMA_SQL)
+        _ensure_province_district_columns(conn)
         count = conn.execute("SELECT COUNT(*) FROM regions").fetchone()[0]
+        prov_count = conn.execute("SELECT COUNT(*) FROM provinces").fetchone()[0]
         dist_count = conn.execute("SELECT COUNT(*) FROM districts").fetchone()[0]
-        if count == 0 or dist_count == 0:
+        if count == 0:
             seed_all(conn)
+        elif count < 30 or prov_count == 0 or dist_count == 0:
+            seed_provinces_and_districts(conn)
 
 
 def reset_db() -> None:
     with db_session() as conn:
+        conn.executescript(SCHEMA_SQL)
+        _ensure_province_district_columns(conn)
         conn.executescript(
             """
             DELETE FROM production_plans;
             DELETE FROM crisis_flags;
             DELETE FROM region_product_rules;
             DELETE FROM districts;
+            DELETE FROM provinces;
             DELETE FROM products;
             DELETE FROM regions;
             DELETE FROM users;

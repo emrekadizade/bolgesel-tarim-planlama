@@ -33,6 +33,8 @@
     user: null,                // { id, username, full_name, email, role } | null
     role: 'guest',             // guest | farmer | planner | admin
     selectedRegion: 'orta_akdeniz',
+    selectedDistrict: null,    // { id, name, province_name, region_id, is_featured, featured_products }
+    provinceDistricts: {},     // provinceId -> district[]
     tempDelta: 0.0,
     rainDelta: 0.0,
     mapMode: 'street',         // street | satellite | svg
@@ -525,7 +527,22 @@
       .map((p) => p.name);
     const provLabel = basinProvs.length ? `İller: ${basinProvs.join(', ')}` : r.short_name;
 
+    let featuredBadgeHtml = '';
+    if (app.selectedDistrict && app.selectedDistrict.region_id === r.id) {
+      const d = app.selectedDistrict;
+      const prodMap = Object.fromEntries(app.products.map((p) => [p.id, p]));
+      const fProds = (d.featured_products || []).map((pid) => {
+        const pr = prodMap[pid];
+        return pr ? `<span class="badge badge-green">${pr.icon} ${esc(pr.name)}</span>` : '';
+      }).join('');
+      featuredBadgeHtml = `<div class="featured-district-pill">
+        <span class="fdp-title">${d.is_featured ? '⭐ Öne Çıkan İlçe:' : '📍 Seçili İlçe:'} <b>${esc(d.province_name)} / ${esc(d.name)}</b></span>
+        ${fProds ? `<div class="fdp-crops">${fProds}</div>` : ''}
+      </div>`;
+    }
+
     $('#regionDetail').innerHTML = `
+      ${featuredBadgeHtml}
       <div class="rd-head">
         <div>
           <span class="eyebrow">Seçili havza · ${esc(provLabel)}</span>
@@ -607,12 +624,34 @@
       </div>`;
   }
 
+  async function loadProvinceDistricts(provinceId, selectedDistrictId = '') {
+    const sel = $('#districtSelect');
+    if (!sel) return;
+    if (!provinceId) {
+      sel.disabled = true;
+      sel.innerHTML = '<option value="">Önce il seçin</option>';
+      return;
+    }
+    sel.disabled = true;
+    sel.innerHTML = '<option value="">İlçeler yükleniyor...</option>';
+    try {
+      const list = app.provinceDistricts[provinceId] || await api(`/provinces/${provinceId}/districts`);
+      app.provinceDistricts[provinceId] = list;
+      sel.innerHTML = `<option value="">İlçe seçin (${list.length} ilçe)</option>` +
+        list.map((d) => `<option value="${d.id}">${d.is_featured ? '⭐ ' : ''}${esc(d.name)} → ${esc(d.region_short)}</option>`).join('');
+      sel.disabled = false;
+      if (selectedDistrictId) sel.value = selectedDistrictId;
+    } catch (_) {
+      sel.innerHTML = '<option value="">İlçeler yüklenemedi</option>';
+    }
+  }
+
   function populateProvinceSelect() {
     const sel = $('#provinceSelect');
     if (!sel || !app.provinces.length) return;
     const cur = sel.value;
     const regMap = Object.fromEntries(app.regions.map((r) => [r.id, r.short_name]));
-    sel.innerHTML = '<option value="">Tüm İller (81)</option>' +
+    sel.innerHTML = '<option value="">İl seçin (81)</option>' +
       app.provinces.map((p) => {
         const rName = regMap[p.primary_region_id] || '';
         return `<option value="${p.id}">${String(p.id).padStart(2, '0')} · ${esc(p.name)}${rName ? ` → ${esc(rName)}` : ''}</option>`;
@@ -1421,7 +1460,11 @@
         const pid = sdItem.dataset.pickProv || '';
         $('#districtSearchInput').value = sdItem.dataset.pickLabel || '';
         $('#districtSearchDropdown').classList.add('is-hidden');
-        if (pid) $('#provinceSelect').value = pid;
+        app.selectedDistrict = null;
+        if (pid) {
+          $('#provinceSelect').value = pid;
+          await loadProvinceDistricts(pid);
+        }
         await selectRegion(rid, true);
         return;
       }
@@ -1525,11 +1568,23 @@
       if (e.target.matches('[data-crisis]')) setCrisis(e.target.dataset.crisis, e.target.checked);
     });
 
-    // İl / Havza Arama & Seçici olayları (81 İl → 30 Havza)
-    $('#provinceSelect').addEventListener('change', (e) => {
-      const prov = app.provinces.find((p) => String(p.id) === String(e.target.value));
+    // İl → İlçe → Havza Arama & Seçici olayları
+    $('#provinceSelect').addEventListener('change', async (e) => {
+      const pid = e.target.value;
+      app.selectedDistrict = null;
+      await loadProvinceDistricts(pid);
+      const prov = app.provinces.find((p) => String(p.id) === String(pid));
       if (prov && prov.primary_region_id) {
-        selectRegion(prov.primary_region_id, true);
+        selectRegion(prov.primary_region_id, false);
+      }
+    });
+    $('#districtSelect').addEventListener('change', async (e) => {
+      const pid = $('#provinceSelect').value;
+      const list = app.provinceDistricts[pid] || [];
+      const dist = list.find((d) => d.id === e.target.value) || null;
+      app.selectedDistrict = dist;
+      if (dist) {
+        await selectRegion(dist.region_id, true);
       }
     });
     const dSearch = $('#districtSearchInput');
@@ -1782,8 +1837,9 @@
       await refreshAll(false);
       initLeaflet();
       renderMap();
-      // İlk açılışta Anamur–Mersin Domates (26 dönüm) simülasyonu hazır gelsin
+      // İlk açılışta Kıyı Akdeniz (Mersin) + Domates (26 dönüm) hazır gelsin
       $('#provinceSelect').value = '33';
+      loadProvinceDistricts('33');
       simRegion.value = 'orta_akdeniz';
       await fillProductSelect('domates');
       simPrevProduct.value = 'domates';

@@ -243,21 +243,58 @@ def region_allowed_products(
         return res
 
 
-@router.get("/provinces", tags=["İl & İlçe (973)"])
+@router.get("/provinces", tags=["İl & İlçe"])
 def list_provinces():
     """81 ili, ilçe sayılarını ve ana havza bağlantılarını listeler."""
     with db_session() as conn:
         rows = conn.execute(
-            """SELECT province_id AS id, province_name AS name, COUNT(*) AS district_count,
-                      MIN(region_id) AS primary_region_id
-               FROM districts
-               GROUP BY province_id, province_name
-               ORDER BY province_id"""
+            """SELECT p.id, p.name, p.primary_region_id,
+                      r.short_name AS primary_region_short,
+                      COUNT(d.id) AS district_count
+               FROM provinces p
+               JOIN regions r ON r.id = p.primary_region_id
+               LEFT JOIN districts d ON d.province_id = p.id
+               GROUP BY p.id, p.name, p.primary_region_id, r.short_name
+               ORDER BY p.id"""
         ).fetchall()
         return [dict(r) for r in rows]
 
 
-@router.get("/districts", tags=["İl & İlçe (973)"])
+@router.get("/provinces/{province_id}/districts", tags=["İl & İlçe"])
+def list_province_districts(province_id: int):
+    """Seçilen ilin tüm ilçelerini, bağlı havzalarını ve öne çıkan ürünlerini döner."""
+    with db_session() as conn:
+        prov = conn.execute(
+            "SELECT id, name, primary_region_id FROM provinces WHERE id = ?",
+            (province_id,),
+        ).fetchone()
+        if not prov:
+            raise HTTPException(status_code=404, detail="İl bulunamadı.")
+        rows = conn.execute(
+            """SELECT d.id, d.name, d.province_id, d.province_name,
+                      d.region_id, r.name AS region_name, r.short_name AS region_short,
+                      d.is_featured, d.featured_products, d.primary_crops,
+                      d.lat, d.lon
+               FROM districts d
+               JOIN regions r ON r.id = d.region_id
+               WHERE d.province_id = ?
+               ORDER BY d.is_featured DESC, d.name""",
+            (province_id,),
+        ).fetchall()
+        out = []
+        for row in rows:
+            item = dict(row)
+            item["is_featured"] = bool(item.get("is_featured"))
+            for col in ("featured_products", "primary_crops"):
+                try:
+                    item[col] = json.loads(item.get(col) or "[]")
+                except Exception:
+                    item[col] = []
+            out.append(item)
+        return out
+
+
+@router.get("/districts", tags=["İl & İlçe"])
 def list_districts(
     province_id: int | None = Query(None, ge=1, le=81),
     region_id: str | None = Query(None),
@@ -288,7 +325,8 @@ def list_districts(
         rows = conn.execute(
             f"""SELECT d.id, d.region_id, r.short_name AS region_short, r.name AS region_name,
                        d.province_id, d.province_name, d.name, d.area_km2, d.population,
-                       d.altitude, d.is_coastal, d.lat, d.lon, d.primary_crops
+                       d.altitude, d.is_coastal, d.lat, d.lon, d.primary_crops,
+                       d.is_featured, d.featured_products
                 FROM districts d
                 JOIN regions r ON r.id = d.region_id
                 {where}
@@ -299,10 +337,12 @@ def list_districts(
         out = []
         for row in rows:
             item = dict(row)
-            try:
-                item["primary_crops"] = json.loads(item["primary_crops"] or "[]")
-            except Exception:
-                item["primary_crops"] = []
+            item["is_featured"] = bool(item.get("is_featured"))
+            for col in ("primary_crops", "featured_products"):
+                try:
+                    item[col] = json.loads(item.get(col) or "[]")
+                except Exception:
+                    item[col] = []
             out.append(item)
         return out
 
