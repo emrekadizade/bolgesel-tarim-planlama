@@ -42,9 +42,23 @@ def main() -> None:
             """INSERT INTO region_product_rules
                (region_id, product_id, is_primary_hub, max_quota_decare, current_planned_decare)
                VALUES (?, ?, ?, ?, ?)
-               ON CONFLICT(region_id, product_id) DO NOTHING""",
+               ON CONFLICT(region_id, product_id) DO UPDATE SET
+                   is_primary_hub = excluded.is_primary_hub""",
             SEED_RULES,
         )
+        # Artık listede olmayan eski kuralı temizle (planlarda kullanılmıyorsa)
+        valid_pairs = {(r[0], r[1]) for r in SEED_RULES}
+        existing_rules = conn.execute(
+            "SELECT id, region_id, product_id FROM region_product_rules"
+        ).fetchall()
+        for row in existing_rules:
+            if (row["region_id"], row["product_id"]) not in valid_pairs:
+                used_in_plans = conn.execute(
+                    "SELECT 1 FROM production_plans WHERE region_id = ? AND product_id = ?",
+                    (row["region_id"], row["product_id"]),
+                ).fetchone()
+                if not used_in_plans:
+                    conn.execute("DELETE FROM region_product_rules WHERE id = ?", (row["id"],))
         rules_cnt = conn.execute("SELECT COUNT(*) FROM region_product_rules").fetchone()[0]
         plans_cnt = conn.execute("SELECT COUNT(*) FROM production_plans").fetchone()[0]
         users_cnt = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]

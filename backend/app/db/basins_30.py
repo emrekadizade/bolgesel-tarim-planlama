@@ -307,31 +307,36 @@ BASIN_RULES_30 = [
     ("bati_akdeniz", "ceviz",     0,  5500,  3100),    # Denizli/Çameli cevizi
     ("bati_akdeniz", "bugday",    0, 14000,  8200),
     ("bati_akdeniz", "arpa",      0, 10000,  5800),
-    # 30. Göller Havzası (Isparta, Burdur)
+    # 30. Göller Havzası (Isparta, Burdur, Mut, Beyşehir...)
     ("goller_bolgesi", "elma",   1, 18000, 11600),     # Isparta elma #1
     ("goller_bolgesi", "gul",    1,  6500,  3900),     # Isparta yağlık gül #1
     ("goller_bolgesi", "kiraz",  1,  7000,  4100),     # Uluborlu/Isparta
     ("goller_bolgesi", "bugday", 1, 14000,  8200),
     ("goller_bolgesi", "arpa",   1, 11000,  6400),
+    ("goller_bolgesi", "kayisi", 0,  8000,  4800),     # Mut kayısısı (2009/15173 Göller Havzası)
     ("goller_bolgesi", "armut",  0,  6500,  3700),     # Isparta/Burdur armut (ikincil)
     ("goller_bolgesi", "yonca",  0,  7000,  3900),
     ("goller_bolgesi", "pancar", 0,  5000,  3900),     # %78 Yığılma
-    # 25. Kıyı Akdeniz Havzası (Antalya + Mersin)
+    # 25. Kıyı Akdeniz Havzası (Adana Çukurova, Osmaniye, Mersin, Antalya, İskenderun)
     ("orta_akdeniz", "domates",    1, 24000, 19200),   # Antalya/Mersin sera domates #1 (%80 Yığılma)
     ("orta_akdeniz", "salatalik",  1, 16000, 10400),   # Antalya/Mersin sera salatalık #1
     ("orta_akdeniz", "biber",      1, 14000,  8200),   # Antalya/Mersin sera biber #1
-    ("orta_akdeniz", "limon",      1, 18000, 13700),   # Mersin/Antalya limon #1 (%76 Yığılma)
+    ("orta_akdeniz", "limon",      1, 18000, 13700),   # Mersin/Adana limon #1 (%76 Yığılma)
     ("orta_akdeniz", "muz",        1, 16000, 11200),   # Mersin/Alanya/Gazipaşa muz #1 (%99 pay)
     ("orta_akdeniz", "cilek",      1,  9000,  3600),   # Silifke/Anamur/Antalya çilek #1 (%40 Dengeli)
-    ("orta_akdeniz", "portakal",   1, 24000, 14800),   # Finike/Antalya/Mersin portakal #1
-    ("orta_akdeniz", "mandalina",  1, 16000,  9200),   # Mersin/Antalya mandalina
+    ("orta_akdeniz", "portakal",   1, 24000, 14800),   # Finike/Adana/Mersin portakal #1
+    ("orta_akdeniz", "mandalina",  1, 16000,  9200),   # Adana/Mersin/Antalya mandalina
+    ("orta_akdeniz", "misir",      1, 26000, 17800),   # Çukurova (Adana/Osmaniye) dane mısır #1
+    ("orta_akdeniz", "pamuk",      1, 20000, 14200),   # Çukurova pamuk
+    ("orta_akdeniz", "bugday",     1, 26000, 16400),   # Çukurova buğday
+    ("orta_akdeniz", "soya",       1, 14000,  8400),   # Adana/Osmaniye soya #1 (%60+ pay)
+    ("orta_akdeniz", "yerfistigi", 1,  9500,  5800),   # Osmaniye/Adana/Silifke yer fıstığı #1
     ("orta_akdeniz", "uzum",       1, 14000,  8400),   # Mersin/Tarsus üzüm #2 (%9,2)
-    ("orta_akdeniz", "seftali",    1, 11000,  6800),   # Mersin şeftali #2 (%16,6)
-    ("orta_akdeniz", "karpuz",     1, 12000,  7200),   # Antalya karpuz #2
-    ("orta_akdeniz", "nar",        1, 10000,  6100),   # Antalya nar #1
+    ("orta_akdeniz", "seftali",    1, 11000,  6800),   # Mersin/Adana şeftali #2 (%16,6)
+    ("orta_akdeniz", "karpuz",     1, 14000,  8800),   # Adana/Antalya karpuz #1
+    ("orta_akdeniz", "nar",        1, 10000,  6100),   # Antalya/Adana nar #1
     ("orta_akdeniz", "avokado",    1,  6500,  6100),   # Alanya/Gazipaşa/Antalya (%94 Kritik)
-    ("orta_akdeniz", "kayisi",     0,  8000,  4800),   # Mut turfanda kayısısı (Malatya anavatan)
-    ("orta_akdeniz", "yerfistigi", 0,  5000,  2900),
+    ("orta_akdeniz", "kayisi",     0,  6000,  3200),   # Erkenci/sofralık kıyı kayısısı
     # 12. Doğu Akdeniz – Çukurova (Adana, Osmaniye, Hatay, Kahramanmaraş)
     ("dogu_akdeniz", "misir",      1, 28000, 19200),   # Adana dane mısır
     ("dogu_akdeniz", "portakal",   1, 24000, 14800),   # Adana/Hatay narenciye #1
@@ -346,9 +351,9 @@ BASIN_RULES_30 = [
     ("dogu_akdeniz", "zeytin",     0, 12000,  6800),   # Hatay
     ("dogu_akdeniz", "nar",        0,  6000,  3400),   # Adana/Hatay
     ("dogu_akdeniz", "muz",        0,  1200,   980),   # Hatay muz (%0,82 · %82 Yığılma, ikincil)
-    # 13. Batı Karadeniz
-    ("bati_karadeniz", "celtik", 1,  6500,  4100),     # Tosya/Boyabat
-    ("bati_karadeniz", "findik", 0, 22000, 14800),     # Düzce/Akçakoca (ikincil kuşak)
+    # 2. Batı Karadeniz Havzası (Düzce, Sakarya, Zonguldak, Bartın, Sinop)
+    ("bati_karadeniz", "findik", 1, 24000, 16400),     # Sakarya/Düzce/Akçakoca fındık #1 kuşak
+    ("bati_karadeniz", "celtik", 1,  6500,  4100),     # Karadeniz çeltik
     ("bati_karadeniz", "misir",  0,  8000,  4600),
     ("bati_karadeniz", "bugday", 0, 10000,  5800),
     ("bati_karadeniz", "patates",0,  4500,  2400),     # Bolu patatesi
@@ -359,7 +364,8 @@ BASIN_RULES_30 = [
     ("orta_karadeniz", "misir",  0,  9000,  5200),
     ("orta_karadeniz", "tutun",  0,  5000,  2800),     # Bafra tütünü
     ("orta_karadeniz", "sogan",  0,  4000,  2200),
-    # 15. Yeşilırmak (Amasya, Tokat, Çorum)
+    # 18. Yeşilırmak (Amasya, Tokat, Çorum/Osmancık, Kastamonu/Tosya, Sinop/Boyabat)
+    ("yesilirmak", "celtik", 1, 10500, 7200),          # Osmancık/Tosya/Boyabat çeltik #1
     ("yesilirmak", "sogan",  1,  9000, 7100),          # Amasya soğanı #2 (%79 Yığılma)
     ("yesilirmak", "ceviz",  1,  5500, 3100),          # Tokat/Niksar cevizi
     ("yesilirmak", "bugday", 1, 18000, 11200),
@@ -441,18 +447,18 @@ BASIN_RULES_30 = [
     ("malatya_adiyaman", "uzum",   0,  8000,  4600),
     ("malatya_adiyaman", "arpa",   0, 10000,  5900),
     ("malatya_adiyaman", "bugday", 0, 12000,  7100),
-    # 25. Aras (Erzurum/Iğdır/Ağrı)
+    # 5. Karasu – Aras (Erzurum/Ağrı/Kars/Ardahan)
     ("aras", "yonca",   1, 22000, 11800),
     ("aras", "korunga", 1, 16000,  6800),
     ("aras", "fig",     1, 12000,  4600),
-    ("aras", "kayisi",  0,  8000,  4600),              # Iğdır kayısısı (ikincil)
     ("aras", "patates", 0,  6000,  3100),              # Pasinler
     ("aras", "arpa",    0, 11000,  6800),
     ("aras", "pancar",  0,  3000,  1800),              # Hayvancılık havzası nakit kısıtı
-    # 26. Kura (Kars/Ardahan)
+    # 7. Büyük Ağrı (Iğdır, Doğubayazıt, Kağızman)
     ("kura", "yonca",   1, 18000,  9400),
     ("kura", "korunga", 1, 15000,  6200),
     ("kura", "fig",     1, 11000,  4100),
+    ("kura", "kayisi",  0,  8000,  4600),              # Iğdır kayısısı (2009/15173 Büyük Ağrı Havzası)
     ("kura", "arpa",    0, 12000,  6900),
     ("kura", "bugday",  0, 10000,  5400),
     # 27. Van Gölü
