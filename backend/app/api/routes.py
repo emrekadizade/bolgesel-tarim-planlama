@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 import re
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
@@ -240,6 +241,95 @@ def region_allowed_products(
         if not res:
             raise HTTPException(status_code=404, detail="Havza bulunamadı.")
         return res
+
+
+@router.get("/provinces", tags=["İl & İlçe (973)"])
+def list_provinces():
+    """81 ili, ilçe sayılarını ve ana havza bağlantılarını listeler."""
+    with db_session() as conn:
+        rows = conn.execute(
+            """SELECT province_id AS id, province_name AS name, COUNT(*) AS district_count,
+                      MIN(region_id) AS primary_region_id
+               FROM districts
+               GROUP BY province_id, province_name
+               ORDER BY province_id"""
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+
+@router.get("/districts", tags=["İl & İlçe (973)"])
+def list_districts(
+    province_id: int | None = Query(None, ge=1, le=81),
+    region_id: str | None = Query(None),
+    q: str | None = Query(None, max_length=60),
+    limit: int = Query(1000, ge=1, le=1000),
+):
+    """Türkiye'nin 973 ilçesini il, havza veya arama metnine göre filtreler."""
+    clauses = []
+    params: list = []
+    if province_id is not None:
+        clauses.append("d.province_id = ?")
+        params.append(province_id)
+    if region_id:
+        clauses.append("d.region_id = ?")
+        params.append(region_id)
+    if q and q.strip():
+        like = f"%{q.strip().lower()}%"
+        clauses.append("(LOWER(d.name) LIKE ? OR LOWER(d.province_name) LIKE ? OR LOWER(r.short_name) LIKE ?)")
+        params.extend([like, like, like])
+
+    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    order = "ORDER BY d.province_id, d.name"
+    if q and q.strip():
+        order = "ORDER BY CASE WHEN LOWER(d.name) LIKE ? THEN 0 WHEN LOWER(d.province_name) LIKE ? THEN 1 ELSE 2 END, d.province_id, d.name"
+        params.extend([f"{q.strip().lower()}%", f"{q.strip().lower()}%"])
+    params.append(limit)
+    with db_session() as conn:
+        rows = conn.execute(
+            f"""SELECT d.id, d.region_id, r.short_name AS region_short, r.name AS region_name,
+                       d.province_id, d.province_name, d.name, d.area_km2, d.population,
+                       d.altitude, d.is_coastal, d.lat, d.lon, d.primary_crops
+                FROM districts d
+                JOIN regions r ON r.id = d.region_id
+                {where}
+                {order}
+                LIMIT ?""",
+            params,
+        ).fetchall()
+        out = []
+        for row in rows:
+            item = dict(row)
+            try:
+                item["primary_crops"] = json.loads(item["primary_crops"] or "[]")
+            except Exception:
+                item["primary_crops"] = []
+            out.append(item)
+        return out
+
+
+@router.get("/districts/{district_id}", tags=["İl & İlçe (973)"])
+def get_district_detail(
+    district_id: str,
+    temp_delta: float = Query(0.0, ge=0.0, le=5.0),
+    rain_delta: float = Query(0.0, ge=-60.0, le=20.0),
+):
+    """Seçilen ilçenin profilini ve bağlı olduğu havzanın ürün kotalarını döner."""
+    with db_session() as conn:
+        row = conn.execute(
+            """SELECT d.*, r.short_name AS region_short, r.name AS region_name
+               FROM districts d JOIN regions r ON r.id = d.region_id
+               WHERE d.id = ?""",
+            (district_id,),
+        ).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="İlçe bulunamadı.")
+        dist = dict(row)
+        try:
+            dist["primary_crops"] = json.loads(dist["primary_crops"] or "[]")
+        except Exception:
+            dist["primary_crops"] = []
+        basin_data = get_allowed_products_for_region(conn, dist["region_id"], temp_delta, rain_delta)
+        return {"district": dist, **basin_data}
 
 
 @router.post("/plans/recommend", tags=["Akıllı Öneri"])
@@ -588,9 +678,10 @@ def dashboard_water_savings(
         pending_plans = conn.execute("SELECT COUNT(*) FROM production_plans WHERE approval_status = 'pending'").fetchone()[0]
         pending_farmers = conn.execute("SELECT COUNT(*) FROM users WHERE role = 'farmer' AND verification_status = 'pending'").fetchone()[0]
         total_products = conn.execute("SELECT COUNT(*) FROM products").fetchone()[0]
+        total_districts = conn.execute("SELECT COUNT(*) FROM districts").fetchone()[0]
 
-        # Hero canlı sayaçları (Anamur Muz, Anamur Domates, Ege Muz, İç Anadolu su)
-        hero_keys = [("akdeniz", "muz"), ("akdeniz", "domates"), ("ege", "muz")]
+        # Hero canlı sayaçları (Anamur Muz, Anamur Limon, Büyük Menderes Muz)
+        hero_keys = [("orta_akdeniz", "muz"), ("orta_akdeniz", "limon"), ("buyuk_menderes", "muz")]
         hero_meters = []
         for reg_id, prod_id in hero_keys:
             r_row = conn.execute(
@@ -618,6 +709,7 @@ def dashboard_water_savings(
         return {
             "saved_water_m3": round(saved_m3),
             "total_regions": len(regions),
+            "total_districts": total_districts,
             "total_products": total_products,
             "total_rules": len(rules),
             "total_planned_decare": round(total_planned),
@@ -664,30 +756,30 @@ def run_scenario(scenario_name: str, _user: dict = Depends(require_roles("admin"
             )
             return {
                 "scenario": "banana",
-                "focus_region": "ege",
+                "focus_region": "buyuk_menderes",
                 "focus_product": "muz",
-                "focus_area": 300,
-                "message": "Muz krizi aktif: Ege ve GAP ikincil izinleri kilitlendi, yalnızca Anamur açık.",
+                "focus_area": 26,
+                "message": "Muz krizi aktif: Büyük Menderes ve GAP ikincil izinleri kilitlendi, yalnızca Anamur–Mersin açık.",
             }
         if scenario_name == "drought":
             conn.execute(
-                "UPDATE regions SET used_water_m3 = MAX(used_water_m3, annual_water_budget_m3 * 0.88) WHERE id = 'ege'"
+                "UPDATE regions SET used_water_m3 = MAX(used_water_m3, annual_water_budget_m3 * 0.88) WHERE id = 'buyuk_menderes'"
             )
             return {
                 "scenario": "drought",
-                "focus_region": "ege",
-                "message": "Kuraklık kısıtı: Ege havzası %88 su kullanımına ulaştı → kuru tarım modu.",
+                "focus_region": "buyuk_menderes",
+                "message": "Kuraklık kısıtı: Büyük Menderes havzası %88 su kullanımına ulaştı → kuru tarım modu.",
             }
         if scenario_name == "rush":
             conn.execute(
-                "UPDATE region_product_rules SET current_planned_decare = max_quota_decare WHERE region_id = 'karadeniz' AND product_id = 'findik'"
+                "UPDATE region_product_rules SET current_planned_decare = max_quota_decare WHERE region_id = 'orta_karadeniz' AND product_id = 'findik'"
             )
             return {
                 "scenario": "rush",
-                "focus_region": "karadeniz",
+                "focus_region": "orta_karadeniz",
                 "focus_product": "findik",
-                "focus_area": 500,
-                "message": "Fındık yığılması: Karadeniz fındık kotası %100 doldu, ikame ürünler devrede.",
+                "focus_area": 50,
+                "message": "Fındık yığılması: Orta Karadeniz fındık kotası %100 doldu, ikame ürünler devrede.",
             }
         raise HTTPException(status_code=404, detail="Bilinmeyen senaryo.")
 

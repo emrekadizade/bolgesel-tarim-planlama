@@ -10,8 +10,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" crossorigin="" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" crossorigin="" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌾</text></svg>" />
-  <link rel="stylesheet" href="assets/css/style.css?v=3" />
+  <link rel="stylesheet" href="assets/css/style.css?v=4" />
 </head>
 <body data-role="guest">
 
@@ -144,9 +146,30 @@
     <section class="section section-tint" id="panel">
       <div class="container">
         <div class="section-head reveal">
-          <span class="eyebrow">02 · Havza Kural Motoru &amp; İklim Stresi</span>
-          <h2>Etkileşimli Türkiye havza haritası</h2>
-          <p>Ülke idari sınırlar yerine <b>iklimsel ve tarımsal havzalara</b> ayrılır. Haritadan havza seçin, sıcaklık ve yağış senaryolarının su bütçesine etkisini anlık görün.</p>
+          <span class="eyebrow">02 · 30 Tarım Havzası &amp; 973 İlçe</span>
+          <h2>Etkileşimli Türkiye havza ve ilçe haritası</h2>
+          <p>Tarım ve Orman Bakanlığı modeliyle uyumlu <b>30 tarım havzası</b> ve <b>81 il / 973 ilçe</b>. İlçenizi arayın veya haritada yakınlaşıp su bütçesi ile ürün kotalarını anlık inceleyin.</p>
+        </div>
+
+        <!-- 81 İl / 973 İlçe Arama & Seçici -->
+        <div class="card district-bar reveal" id="districtSearchBar">
+          <div class="db-grid-bar">
+            <label class="field">
+              <span>🔍 İlçe veya havza ara (973 ilçe)</span>
+              <div class="search-wrap">
+                <input type="search" id="districtSearchInput" placeholder="ör. Anamur, Nazilli, Çumra, Polatlı, Malatya..." autocomplete="off" />
+                <div class="search-dropdown is-hidden" id="districtSearchDropdown"></div>
+              </div>
+            </label>
+            <label class="field">
+              <span>İl seç (81 İl)</span>
+              <select id="provinceSelect"><option value="">Tüm İller (81)</option></select>
+            </label>
+            <label class="field">
+              <span>İlçe seç</span>
+              <select id="districtSelect"><option value="">Önce il seçin veya arayın</option></select>
+            </label>
+          </div>
         </div>
 
         <!-- İklim & Kuraklık Stres Testi -->
@@ -176,11 +199,17 @@
         <div class="panel-grid">
           <div class="card map-card reveal">
             <div class="card-title-row">
-              <h3>Türkiye Havza Haritası</h3>
-              <div class="map-mode-toggle" role="group" aria-label="Harita görünümü">
-                <button type="button" class="active" data-map-mode="street">Harita</button>
-                <button type="button" data-map-mode="satellite">Uydu</button>
-                <button type="button" data-map-mode="svg">Şematik</button>
+              <h3>Türkiye Havza &amp; İlçe Haritası</h3>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                <div class="map-mode-toggle" role="group" aria-label="Veri katmanı">
+                  <button type="button" class="active" data-map-layer="basins">30 Havza</button>
+                  <button type="button" data-map-layer="districts">973 İlçe</button>
+                </div>
+                <div class="map-mode-toggle" role="group" aria-label="Harita görünümü">
+                  <button type="button" class="active" data-map-mode="street">Harita</button>
+                  <button type="button" data-map-mode="satellite">Uydu</button>
+                  <button type="button" data-map-mode="svg">Şematik</button>
+                </div>
               </div>
             </div>
             <div class="leaflet-wrap" id="leafletMap" aria-label="Etkileşimli Leaflet Türkiye haritası"></div>
@@ -223,11 +252,11 @@
         <!-- Hızlı Fiyat Şoku Denemeleri -->
         <div class="quick-try-bar reveal">
           <span class="qt-label">⚡ Hızlı fiyat şoku dene:</span>
-          <button type="button" class="qt-btn" data-quick-sim="akdeniz:limon:26:">🍋 Anamur Limon (26 dönüm · Yığılma)</button>
-          <button type="button" class="qt-btn" data-quick-sim="akdeniz:domates:26:domates">🍅 Anamur Domates (26 dönüm)</button>
-          <button type="button" class="qt-btn" data-quick-sim="akdeniz:avokado:26:">🥑 Anamur Avokado (26 dönüm)</button>
-          <button type="button" class="qt-btn" data-quick-sim="icanadolu:patates:50:patates">🥔 İç Anadolu Patates (50 dönüm)</button>
-          <button type="button" class="qt-btn" data-quick-sim="ege:incir:26:">🟣 Ege İncir (26 dönüm · Dengeli)</button>
+          <button type="button" class="qt-btn" data-quick-sim="orta_akdeniz:limon:26::mersin-anamur">🍋 Anamur Limon (26 dönüm)</button>
+          <button type="button" class="qt-btn" data-quick-sim="orta_akdeniz:domates:26:domates:mersin-anamur">🍅 Anamur Domates (26 dönüm)</button>
+          <button type="button" class="qt-btn" data-quick-sim="orta_akdeniz:avokado:26::mersin-anamur">🥑 Anamur Avokado (26 dönüm)</button>
+          <button type="button" class="qt-btn" data-quick-sim="orta_kizilirmak:patates:50:patates:nigde-merkez">🥔 Niğde Patates (50 dönüm)</button>
+          <button type="button" class="qt-btn" data-quick-sim="buyuk_menderes:incir:26::aydin-nazilli">🟣 Nazilli İncir (26 dönüm · Dengeli)</button>
         </div>
 
         <div class="sim-grid">
@@ -571,7 +600,7 @@
 
         <ol class="timeline">
           <li class="reveal"><span class="tl-num tl-done">✓</span><div><b>Faz 1 · Kurulum</b><p>FastAPI temel iskeleti, veritabanı şeması ve API dokümantasyonu hazırlandı.</p></div></li>
-          <li class="reveal"><span class="tl-num tl-done">✓</span><div><b>Faz 2 · Veri &amp; Kural Motoru</b><p>7 tarımsal havza, 36 ürün, kotalar, fiyat şoku ve münavebe kuralları işlendi.</p></div></li>
+          <li class="reveal"><span class="tl-num tl-done">✓</span><div><b>Faz 2 · Veri &amp; Kural Motoru</b><p>30 tarım havzası, 81 il, 973 ilçe ve 36 stratejik ürünün kotaları işlendi.</p></div></li>
           <li class="reveal"><span class="tl-num tl-done">✓</span><div><b>Faz 3 · API Geliştirme</b><p>Kota düşümü, su bütçesi, planlamacı onayı ve alternatif ürün uç noktaları aktif.</p></div></li>
           <li class="reveal"><span class="tl-num tl-done">✓</span><div><b>Faz 4 · Harita &amp; Roller</b><p>Leaflet harita, iklim stres testi, fiyat şoku karşılaştırması ve rol geçişi eklendi.</p></div></li>
           <li class="reveal"><span class="tl-num">5</span><div><b>Faz 5 · Canlı Yayın</b><p>PostgreSQL + PostGIS dağıtımı, gerçek uydu parsel verisi ve JWT kimlik doğrulama.</p></div></li>
@@ -709,8 +738,9 @@
   <div class="toast-stack" id="toasts" aria-live="polite"></div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" crossorigin=""></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" crossorigin=""></script>
-  <script src="assets/js/data.js?v=3"></script>
-  <script src="assets/js/app.js?v=3"></script>
+  <script src="assets/js/data.js?v=4"></script>
+  <script src="assets/js/app.js?v=4"></script>
 </body>
 </html>

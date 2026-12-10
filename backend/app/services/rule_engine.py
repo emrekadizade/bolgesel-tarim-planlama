@@ -328,6 +328,9 @@ def serialize_region(
         weighted_tl += max(0.0, econ["net_expected_tl"])
         weighted_water += max(1.0, rule_d["current_planned_decare"]) * prod_d["water_need_per_decare_m3"]
 
+    dist_row = conn.execute("SELECT COUNT(*) AS cnt FROM districts WHERE region_id = ?", (reg["id"],)).fetchone()
+    dist_count = dist_row["cnt"] if dist_row else 0
+
     return {
         "id": reg["id"],
         "name": reg["name"],
@@ -347,6 +350,7 @@ def serialize_region(
         "focus": reg["focus"],
         "livestock": reg["livestock"],
         "cash_restricted": bool(reg["cash_restricted"]),
+        "district_count": dist_count,
         "rule_count": len(rules),
         "locked_count": locked_count,
         "warning_count": warning_count,

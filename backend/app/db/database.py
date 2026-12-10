@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from typing import Iterator
 
 from app.core.config import DB_PATH
+from app.db.basins_30 import load_all_districts
 from app.db.seed_data import (
     INITIAL_SAVED_WATER_M3,
     SEED_PENDING_PLANS,
@@ -103,6 +104,25 @@ CREATE TABLE IF NOT EXISTS production_plans (
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS districts (
+    id TEXT PRIMARY KEY,
+    region_id TEXT NOT NULL REFERENCES regions(id) ON DELETE CASCADE,
+    province_id INTEGER NOT NULL,
+    province_name TEXT NOT NULL,
+    name TEXT NOT NULL,
+    area_km2 INTEGER NOT NULL DEFAULT 0,
+    population INTEGER NOT NULL DEFAULT 0,
+    altitude INTEGER NOT NULL DEFAULT 0,
+    is_coastal INTEGER NOT NULL DEFAULT 0,
+    lat REAL NOT NULL,
+    lon REAL NOT NULL,
+    primary_crops TEXT NOT NULL DEFAULT '[]'
+);
+
+CREATE INDEX IF NOT EXISTS idx_districts_region ON districts(region_id);
+CREATE INDEX IF NOT EXISTS idx_districts_province ON districts(province_id);
+CREATE INDEX IF NOT EXISTS idx_districts_name ON districts(name);
+
 CREATE TABLE IF NOT EXISTS app_metrics (
     key TEXT PRIMARY KEY,
     val REAL NOT NULL
@@ -159,6 +179,13 @@ def seed_all(conn: sqlite3.Connection) -> None:
            VALUES (?, ?, ?, ?, ?)""",
         SEED_RULES,
     )
+    conn.executemany(
+        """INSERT OR IGNORE INTO districts
+           (id, region_id, province_id, province_name, name, area_km2, population,
+            altitude, is_coastal, lat, lon, primary_crops)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        load_all_districts(),
+    )
     conn.execute(
         "INSERT OR IGNORE INTO app_metrics (key, val) VALUES ('saved_water_m3', ?)",
         (INITIAL_SAVED_WATER_M3,),
@@ -177,15 +204,25 @@ def seed_all(conn: sqlite3.Connection) -> None:
 
 def init_db() -> None:
     with db_session() as conn:
-        # Eski şemadan (username veya verification_status sütunu yoksa) otomatik geçiş
-        cols = [r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()]
-        if cols and ("username" not in cols or "verification_status" not in cols):
-            conn.execute("DROP TABLE IF EXISTS production_plans")
-            conn.execute("DROP TABLE IF EXISTS users")
+        # Eski şemadan (7 havza veya districts tablosu yoksa) otomatik 30 havza + 973 ilçe geçişi
+        tables = {r["name"] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+        cols = [r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()] if "users" in tables else []
+        reg_cnt = conn.execute("SELECT COUNT(*) FROM regions").fetchone()[0] if "regions" in tables else 0
+        if ("districts" not in tables) or (cols and "verification_status" not in cols) or (reg_cnt and reg_cnt < 30):
+            conn.executescript(
+                """
+                DROP TABLE IF EXISTS production_plans;
+                DROP TABLE IF EXISTS crisis_flags;
+                DROP TABLE IF EXISTS region_product_rules;
+                DROP TABLE IF EXISTS districts;
+                DROP TABLE IF EXISTS regions;
+                DROP TABLE IF EXISTS users;
+                """
+            )
         conn.executescript(SCHEMA_SQL)
         count = conn.execute("SELECT COUNT(*) FROM regions").fetchone()[0]
-        users_count = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
-        if count == 0 or users_count == 0:
+        dist_count = conn.execute("SELECT COUNT(*) FROM districts").fetchone()[0]
+        if count == 0 or dist_count == 0:
             seed_all(conn)
 
 
@@ -196,6 +233,7 @@ def reset_db() -> None:
             DELETE FROM production_plans;
             DELETE FROM crisis_flags;
             DELETE FROM region_product_rules;
+            DELETE FROM districts;
             DELETE FROM products;
             DELETE FROM regions;
             DELETE FROM users;

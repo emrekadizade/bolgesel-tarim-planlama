@@ -32,12 +32,17 @@
     token: null,
     user: null,                // { id, username, full_name, email, role } | null
     role: 'guest',             // guest | farmer | planner | admin
-    selectedRegion: 'akdeniz',
+    selectedRegion: 'orta_akdeniz',
+    selectedDistrict: null,    // { id, province_name, name, region_id, ... }
     tempDelta: 0.0,
     rainDelta: 0.0,
     mapMode: 'street',         // street | satellite | svg
+    mapLayer: 'basins',        // basins (30) | districts (973)
     chartTab: 'water',         // water | efficiency | health
+    showAllChart: false,
     regions: [],
+    provinces: [],
+    allDistricts: [],
     products: [],
     regionProducts: {},        // regionId -> { region, products }
     plans: [],
@@ -49,6 +54,7 @@
     regDoc: { name: null, data: null },
     leaflet: null,
     leafletMarkers: {},
+    clusterGroup: null,
     tileLayers: {},
   };
 
@@ -86,7 +92,7 @@
   async function refreshAll(keepForm = true) {
     const q = climateQuery();
     const isReviewer = app.role === 'planner' || app.role === 'admin';
-    const [regions, products, plans, crisis, dashboard, detail, farmers] = await Promise.all([
+    const [regions, products, plans, crisis, dashboard, detail, farmers, provinces, districts] = await Promise.all([
       api(`/regions${q}`),
       app.products.length ? Promise.resolve(app.products) : api('/products'),
       api('/plans'),
@@ -94,6 +100,8 @@
       api(`/dashboard/water-savings${q}`),
       api(`/regions/${app.selectedRegion}/allowed-products${q}`),
       isReviewer ? api('/farmers/pending').catch(() => []) : Promise.resolve([]),
+      app.provinces.length ? Promise.resolve(app.provinces) : api('/provinces'),
+      app.allDistricts.length ? Promise.resolve(app.allDistricts) : api('/districts?limit=1000'),
     ]);
 
     app.regions = regions;
@@ -102,10 +110,12 @@
     app.farmers = farmers;
     app.crisis = crisis;
     app.dashboard = dashboard;
+    app.provinces = provinces;
+    app.allDistricts = districts;
     app.regionProducts[app.selectedRegion] = detail;
 
     // Simülatör seçili havzası farklıysa onun ürünlerini de çek
-    const simReg = $('#simRegion').value || 'akdeniz';
+    const simReg = $('#simRegion').value || 'orta_akdeniz';
     if (!app.regionProducts[simReg]) {
       app.regionProducts[simReg] = await api(`/regions/${simReg}/allowed-products${q}`);
     }
@@ -290,9 +300,9 @@
     const d = app.dashboard;
     if (!d) return;
     $('#heroKpis').innerHTML = [
-      [d.total_regions, 'Tarımsal havza'],
+      [d.total_regions, 'Tarım havzası'],
+      [fmt(d.total_districts || 973), 'İlçe (81 il)'],
       [d.total_products, 'Ürün & yem bitkisi'],
-      [`${nf1.format(d.total_planned_decare / 1000)} B`, 'Planlanan dönüm'],
       [nf1.format(d.saved_water_m3 / 1e6), 'M m³ su kurtarıldı'],
     ].map(([b, s]) => `<div class="hero-kpi"><b>${b}</b><span>${s}</span></div>`).join('');
 
@@ -302,16 +312,16 @@
         ${bar(m.fill, fillColor(m.fill))}
       </div>`).join('');
 
-    const ic = app.regions.find((r) => r.id === 'icanadolu');
+    const ic = app.regions.find((r) => r.id === 'konya_kapali') || app.regions[0];
     if (ic) {
       html += `<div class="hc-meter">
-        <div class="hc-row"><span class="hc-name">💧 Su bütçesi <small>· İç Anadolu</small></span><span class="badge badge-${ic.dry_mode ? 'red' : 'yellow'}">${pct(ic.water_pct)}</span></div>
+        <div class="hc-row"><span class="hc-name">💧 Su bütçesi <small>· ${esc(ic.short_name)}</small></span><span class="badge badge-${ic.dry_mode ? 'red' : 'yellow'}">${pct(ic.water_pct)}</span></div>
         ${bar(ic.water_pct, ic.water_color, thresholdMark)}
       </div>`;
     }
     $('#heroMeters').innerHTML = html;
 
-    $('#waterMini').innerHTML = ['icanadolu', 'gap', 'ege', 'karadeniz']
+    $('#waterMini').innerHTML = ['konya_kapali', 'tuz_golu', 'gap_harran', 'dogu_karadeniz']
       .map((id) => app.regions.find((r) => r.id === id))
       .filter(Boolean)
       .map((r) => `<div class="wm-row"><span>${esc(r.short_name)}</span>${bar(r.water_pct, r.water_color, thresholdMark)}<span>${pct(r.water_pct)}</span></div>`)
@@ -394,29 +404,59 @@
   const proj = ([lon, lat]) => [(lon - PROJ.lon0) * PROJ.kx, (PROJ.lat0 - lat) * PROJ.ky];
 
   function renderMap() {
-    // Leaflet markers
+    // Leaflet markers (30 Havza veya 973 İlçe MarkerCluster)
     if (app.leaflet && app.mapMode !== 'svg') {
       Object.values(app.leafletMarkers).forEach((m) => m.remove());
       app.leafletMarkers = {};
-      app.regions.forEach((r) => {
-        const hex = COLOR_HEX[r.water_color] || '#2f86c9';
-        const narrow = window.innerWidth < 680;
-        const size = r.id === app.selectedRegion ? (narrow ? 46 : 56) : (narrow ? 38 : 46);
-        const icon = L.divIcon({
-          className: '',
-          iconSize: [size, size],
-          iconAnchor: [size / 2, size / 2],
-          html: `<div class="basin-pin ${r.id === app.selectedRegion ? 'active' : ''}" style="width:${size}px;height:${size}px;background:${hex}">
-            <span>${pct(r.water_pct)}</span>${narrow ? '' : `<small>${esc(r.short_name)}</small>`}</div>`,
+      if (app.clusterGroup) {
+        app.leaflet.removeLayer(app.clusterGroup);
+        app.clusterGroup = null;
+      }
+
+      if (app.mapLayer === 'districts' && app.allDistricts.length && typeof L.markerClusterGroup === 'function') {
+        const regMap = Object.fromEntries(app.regions.map((r) => [r.id, r]));
+        const cluster = L.markerClusterGroup({ maxClusterRadius: 48, showCoverageOnHover: false });
+        app.allDistricts.forEach((dist) => {
+          const r = regMap[dist.region_id];
+          const hex = COLOR_HEX[(r && r.water_color) || 'water'] || '#2f86c9';
+          const isSel = app.selectedDistrict && app.selectedDistrict.id === dist.id;
+          const sz = isSel ? 18 : 12;
+          const icon = L.divIcon({
+            className: '',
+            iconSize: [sz, sz],
+            iconAnchor: [sz / 2, sz / 2],
+            html: `<div style="width:${sz}px;height:${sz}px;border-radius:50%;background:${hex};border:2px solid ${isSel ? '#17251b' : '#fff'};box-shadow:0 2px 6px rgba(0,0,0,.3)"></div>`,
+          });
+          const m = L.marker([dist.lat, dist.lon], { icon, title: `${dist.province_name} / ${dist.name}` })
+            .bindTooltip(`<b>${esc(dist.province_name)} / ${esc(dist.name)}</b><br/>${esc(dist.region_short)}`, { direction: 'top' })
+            .on('click', () => selectDistrict(dist, true));
+          cluster.addLayer(m);
         });
-        const marker = L.marker([r.lat, r.lon], { icon })
-          .addTo(app.leaflet)
-          .on('click', () => selectRegion(r.id, true));
-        app.leafletMarkers[r.id] = marker;
-      });
+        app.clusterGroup = cluster;
+        app.leaflet.addLayer(cluster);
+      } else {
+        app.regions.forEach((r) => {
+          const hex = COLOR_HEX[r.water_color] || '#2f86c9';
+          const narrow = window.innerWidth < 680;
+          const isSel = r.id === app.selectedRegion;
+          const size = isSel ? (narrow ? 38 : 44) : (narrow ? 28 : 34);
+          const icon = L.divIcon({
+            className: '',
+            iconSize: [size, size],
+            iconAnchor: [size / 2, size / 2],
+            html: `<div class="basin-pin ${isSel ? 'active' : ''}" style="width:${size}px;height:${size}px;background:${hex}">
+              <span style="font-size:${narrow ? 9 : 10}px">${pct(r.water_pct)}</span></div>`,
+          });
+          const marker = L.marker([r.lat, r.lon], { icon })
+            .bindTooltip(`<b>${esc(r.name)}</b><br/>Su: ${pct(r.water_pct)} · ${r.district_count} ilçe`, { direction: 'top' })
+            .addTo(app.leaflet)
+            .on('click', () => { app.selectedDistrict = null; selectRegion(r.id, true); });
+          app.leafletMarkers[r.id] = marker;
+        });
+      }
     }
 
-    // SVG schematic map (always updated for toggle/fallback)
+    // SVG schematic map (fallback / Şematik)
     if (typeof TR_OUTLINE !== 'undefined') {
       const W = (45.0 - PROJ.lon0) * PROJ.kx;
       const H = (PROJ.lat0 - 35.6) * PROJ.ky;
@@ -426,20 +466,17 @@
       for (let lat = 36; lat <= 42; lat += 1) { const [, y] = proj([0, lat]); grid += `<line x1="0" y1="${y}" x2="${W}" y2="${y}"/>`; }
       grid += '</g>';
 
-      const maxB = Math.max(1, ...app.regions.map((r) => r.annual_water_budget_m3));
       const markers = app.regions.map((r) => {
         const [x, y] = proj([r.lon, r.lat]);
         const c = COLOR_HEX[r.water_color] || '#2f86c9';
-        const rad = 26 + 14 * Math.sqrt(r.annual_water_budget_m3 / maxB);
+        const rad = app.selectedRegion === r.id ? 26 : 19;
         return `<g class="marker ${app.selectedRegion === r.id ? 'active' : ''}" data-region="${r.id}" tabindex="0" role="button" aria-label="${esc(r.name)}, su ${pct(r.water_pct)}">
-          <circle class="halo" cx="${x}" cy="${y}" r="${rad}" fill="${c}" opacity=".35"/>
-          <circle class="ring" cx="${x}" cy="${y}" r="${rad + 9}"/>
+          <circle class="ring" cx="${x}" cy="${y}" r="${rad + 6}"/>
           <circle class="core" cx="${x}" cy="${y}" r="${rad}" fill="${c}"/>
-          <text class="m-pct" x="${x}" y="${y + 6}" text-anchor="middle">${pct(r.water_pct)}</text>
-          <text class="m-label" x="${x}" y="${y - rad - 12}" text-anchor="middle">${esc(r.short_name)}</text>
+          <text class="m-pct" x="${x}" y="${y + 5}" text-anchor="middle" style="font-size:13px">${pct(r.water_pct)}</text>
         </g>`;
       }).join('');
-      $('#mapWrap').innerHTML = `<svg viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" role="img" aria-label="Türkiye tarımsal havza haritası">${grid}${land}${markers}</svg>`;
+      $('#mapWrap').innerHTML = `<svg viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" role="img" aria-label="Türkiye 30 tarım havzası haritası">${grid}${land}${markers}</svg>`;
     }
   }
 
@@ -516,10 +553,30 @@
       </li>`;
     }).join('');
 
+    let districtBanner = '';
+    if (app.selectedDistrict && app.selectedDistrict.region_id === r.id) {
+      const d = app.selectedDistrict;
+      const prodMap = Object.fromEntries(app.products.map((p) => [p.id, p]));
+      const cropBadges = (d.primary_crops || []).map((pid) => {
+        const pr = prodMap[pid];
+        return pr ? `<span class="badge badge-green">${pr.icon} ${esc(pr.name)}</span>` : '';
+      }).join('');
+      const firstCrop = (d.primary_crops && d.primary_crops[0]) || (items[0] && items[0].product_id) || 'bugday';
+      districtBanner = `<div class="district-profile">
+        <div class="dp-head">
+          <b>📍 Seçili İlçe: ${esc(d.province_name)} / ${esc(d.name)}</b>
+          <button type="button" class="btn btn-sm btn-primary" data-sim-region="${r.id}" data-sim-product="${firstCrop}" style="min-height:30px;padding:4px 12px">Bu ilçede simüle et →</button>
+        </div>
+        <div class="dp-meta">Yüzölçümü: ${fmt(d.area_km2)} km² · Nüfus: ${fmt(d.population)} · Rakım: ${fmt(d.altitude)} m ${d.is_coastal ? '· Kıyı' : '· İç kesim'}</div>
+        <div class="dp-crops">${cropBadges}</div>
+      </div>`;
+    }
+
     $('#regionDetail').innerHTML = `
+      ${districtBanner}
       <div class="rd-head">
         <div>
-          <span class="eyebrow">Seçili havza</span>
+          <span class="eyebrow">Seçili havza · ${r.district_count || 0} ilçe</span>
           <h3>${esc(r.name)}</h3>
           <p class="rd-meta">${esc(r.climate_type)} · Rakım ${fmt(r.avg_altitude)} m · Yaz ${r.effective_summer_temp} °C</p>
         </div>
@@ -545,26 +602,35 @@
     const tab = app.chartTab;
     const hint = $('#chartHint');
     if (tab === 'water') {
-      hint.textContent = 'Kesikli çizgi: %85 kritik eşik → yalnızca kuru tarım';
-      $('#waterChart').innerHTML = app.regions.map((r) => `
+      hint.textContent = 'Kesikli çizgi: %85 kritik eşik → yalnızca kuru tarım (en stresli havzalar üstte)';
+      const sorted = [...app.regions].sort((a, b) => b.water_pct - a.water_pct);
+      const visible = app.showAllChart ? sorted : sorted.slice(0, 10);
+      const toggleBtn = sorted.length > 10
+        ? `<div style="text-align:center;margin-top:8px"><button type="button" class="btn btn-sm btn-outline" data-toggle-chart>${app.showAllChart ? 'İlk 10 havzayı göster' : `Tüm ${sorted.length} havzayı göster`}</button></div>`
+        : '';
+      $('#waterChart').innerHTML = visible.map((r) => `
         <div class="wc-row ${app.selectedRegion === r.id ? 'active' : ''}" data-region="${r.id}" role="button" tabindex="0">
           <span class="wc-name">${esc(r.short_name)}</span>
           ${bar(r.water_pct, r.water_color, thresholdMark)}
           <span class="wc-val"><b>${pct(r.water_pct)}</b> · ${mm3(r.used_water_m3)}</span>
-        </div>`).join('');
+        </div>`).join('') + toggleBtn;
       return;
     }
 
     if (tab === 'efficiency') {
       hint.textContent = 'Her 1 m³ sulama suyuna karşılık tahmini net tarımsal gelir (₺/m³)';
       const list = (app.dashboard && app.dashboard.basin_efficiency) || [];
+      const visible = app.showAllChart ? list : list.slice(0, 10);
       const maxEff = Math.max(1, ...list.map((x) => x.tl_per_m3));
-      $('#waterChart').innerHTML = list.map((b) => `
+      const toggleBtn = list.length > 10
+        ? `<div style="text-align:center;margin-top:8px"><button type="button" class="btn btn-sm btn-outline" data-toggle-chart>${app.showAllChart ? 'İlk 10 havzayı göster' : `Tüm ${list.length} havzayı göster`}</button></div>`
+        : '';
+      $('#waterChart').innerHTML = visible.map((b) => `
         <div class="wc-row ${app.selectedRegion === b.id ? 'active' : ''}" data-region="${b.id}" role="button" tabindex="0">
           <span class="wc-name">${esc(b.short_name)}</span>
           ${bar(b.tl_per_m3 / maxEff, 'green')}
           <span class="wc-val"><b>${nf1.format(b.tl_per_m3)} ₺/m³</b></span>
-        </div>`).join('');
+        </div>`).join('') + toggleBtn;
       return;
     }
 
@@ -589,6 +655,39 @@
       </div>`;
   }
 
+  async function selectDistrict(dist, scroll = false) {
+    app.selectedDistrict = dist;
+    $('#provinceSelect').value = String(dist.province_id);
+    populateDistrictSelect(dist.province_id, dist.id);
+    $('#districtSearchDropdown').classList.add('is-hidden');
+    await selectRegion(dist.region_id, scroll);
+    if (app.leaflet && app.mapMode !== 'svg') {
+      app.leaflet.setView([dist.lat, dist.lon], Math.max(app.leaflet.getZoom(), 8), { animate: true });
+    }
+  }
+
+  function populateProvinceSelect() {
+    const sel = $('#provinceSelect');
+    if (!sel || !app.provinces.length) return;
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">Tüm İller (81)</option>' +
+      app.provinces.map((p) => `<option value="${p.id}">${String(p.id).padStart(2, '0')} · ${esc(p.name)} (${p.district_count})</option>`).join('');
+    if (cur) sel.value = cur;
+  }
+
+  function populateDistrictSelect(provinceId, selectId = '') {
+    const sel = $('#districtSelect');
+    if (!sel) return;
+    if (!provinceId) {
+      sel.innerHTML = '<option value="">Önce il seçin veya arayın</option>';
+      return;
+    }
+    const list = app.allDistricts.filter((d) => String(d.province_id) === String(provinceId));
+    sel.innerHTML = `<option value="">İlçe seçin (${list.length} ilçe)</option>` +
+      list.map((d) => `<option value="${d.id}">${esc(d.name)} · ${esc(d.region_short)}</option>`).join('');
+    if (selectId) sel.value = selectId;
+  }
+
   async function selectRegion(id, scroll = false) {
     app.selectedRegion = id;
     await refreshRegionDetail(id);
@@ -609,7 +708,7 @@
     const opts = app.regions.map((r) => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
     for (const sel of [simRegion, $('#regRegion')]) {
       if (!sel) continue;
-      const cur = sel.value || 'akdeniz';
+      const cur = sel.value || 'orta_akdeniz';
       sel.innerHTML = opts;
       if ([...sel.options].some((o) => o.value === cur)) sel.value = cur;
     }
@@ -624,7 +723,7 @@
   }
 
   async function fillProductSelect(keep) {
-    const regId = simRegion.value || 'akdeniz';
+    const regId = simRegion.value || 'orta_akdeniz';
     const detail = app.regionProducts[regId] || await refreshRegionDetail(regId);
     const allowed = detail.products || [];
     const allowedIds = new Set(allowed.map((x) => x.product_id));
@@ -1312,6 +1411,7 @@
     if (!keepForm) {
       fillRegionSelect();
       fillPrevProductSelect();
+      populateProvinceSelect();
     }
     fillProductSelect(simProduct.value || 'domates').then(renderPreview);
   }
@@ -1373,6 +1473,31 @@
       const mapModeBtn = e.target.closest('[data-map-mode]');
       if (mapModeBtn) { setMapMode(mapModeBtn.dataset.mapMode); return; }
 
+      const mapLayerBtn = e.target.closest('[data-map-layer]');
+      if (mapLayerBtn) {
+        app.mapLayer = mapLayerBtn.dataset.mapLayer;
+        $$('[data-map-layer]').forEach((b) => b.classList.toggle('active', b === mapLayerBtn));
+        if (app.mapMode === 'svg') setMapMode('street');
+        else renderMap();
+        return;
+      }
+
+      if (e.target.closest('[data-toggle-chart]')) {
+        app.showAllChart = !app.showAllChart;
+        renderWaterChart();
+        return;
+      }
+
+      const sdItem = e.target.closest('[data-pick-district]');
+      if (sdItem) {
+        const dist = app.allDistricts.find((d) => d.id === sdItem.dataset.pickDistrict);
+        if (dist) {
+          $('#districtSearchInput').value = `${dist.province_name} / ${dist.name}`;
+          await selectDistrict(dist, true);
+        }
+        return;
+      }
+
       const chartBtn = e.target.closest('[data-chart-tab]');
       if (chartBtn) {
         app.chartTab = chartBtn.dataset.chartTab;
@@ -1396,11 +1521,15 @@
 
       const quickSim = e.target.closest('[data-quick-sim]');
       if (quickSim) {
-        const [rg, pr, ar, prev] = quickSim.dataset.quickSim.split(':');
+        const [rg, pr, ar, prev, distId] = quickSim.dataset.quickSim.split(':');
         simRegion.value = rg;
         await fillProductSelect(pr);
         simPrevProduct.value = prev || '';
         simArea.value = ar;
+        if (distId) {
+          const dist = app.allDistricts.find((d) => d.id === distId);
+          if (dist) { app.selectedDistrict = dist; app.selectedRegion = rg; }
+        }
         renderPreview(); app.swappedFrom = null;
         await runSimulation(true);
         return;
@@ -1470,6 +1599,50 @@
 
     document.addEventListener('change', (e) => {
       if (e.target.matches('[data-crisis]')) setCrisis(e.target.dataset.crisis, e.target.checked);
+    });
+
+    // İl / İlçe Arama & Seçici olayları
+    $('#provinceSelect').addEventListener('change', (e) => {
+      populateDistrictSelect(e.target.value);
+      const prov = app.provinces.find((p) => String(p.id) === String(e.target.value));
+      if (prov && prov.primary_region_id) {
+        app.selectedDistrict = null;
+        selectRegion(prov.primary_region_id, false);
+      }
+    });
+    $('#districtSelect').addEventListener('change', (e) => {
+      const dist = app.allDistricts.find((d) => d.id === e.target.value);
+      if (dist) selectDistrict(dist, true);
+    });
+    const dSearch = $('#districtSearchInput');
+    const dDrop = $('#districtSearchDropdown');
+    dSearch.addEventListener('input', () => {
+      const q = dSearch.value.trim().toLocaleLowerCase('tr-TR');
+      if (q.length < 2) { dDrop.classList.add('is-hidden'); return; }
+      const matches = app.allDistricts
+        .filter((d) =>
+          d.name.toLocaleLowerCase('tr-TR').includes(q) ||
+          d.province_name.toLocaleLowerCase('tr-TR').includes(q) ||
+          d.region_short.toLocaleLowerCase('tr-TR').includes(q))
+        .sort((a, b) => {
+          const as = a.name.toLocaleLowerCase('tr-TR').startsWith(q) ? 0 : 1;
+          const bs = b.name.toLocaleLowerCase('tr-TR').startsWith(q) ? 0 : 1;
+          return as - bs;
+        })
+        .slice(0, 12);
+      if (!matches.length) {
+        dDrop.innerHTML = '<div class="small muted" style="padding:10px 12px">Eşleşen ilçe bulunamadı.</div>';
+      } else {
+        dDrop.innerHTML = matches.map((d) => `
+          <button type="button" class="sd-item" data-pick-district="${d.id}">
+            <span><b>${esc(d.name)}</b> · ${esc(d.province_name)}</span>
+            <small>${esc(d.region_short)}</small>
+          </button>`).join('');
+      }
+      dDrop.classList.remove('is-hidden');
+    });
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#districtSearchBar')) dDrop.classList.add('is-hidden');
     });
 
     // İklim stres sliderları
@@ -1677,8 +1850,15 @@
       await refreshAll(false);
       initLeaflet();
       renderMap();
-      // İlk açılışta Anamur Domates (26 dönüm) simülasyonu hazır gelsin
-      simRegion.value = 'akdeniz';
+      // İlk açılışta Anamur Domates (26 dönüm) + Mersin/Anamur ilçe profili hazır gelsin
+      const anamur = app.allDistricts.find((d) => d.id === 'mersin-anamur');
+      if (anamur) {
+        app.selectedDistrict = anamur;
+        $('#provinceSelect').value = String(anamur.province_id);
+        populateDistrictSelect(anamur.province_id, anamur.id);
+        renderDetail();
+      }
+      simRegion.value = 'orta_akdeniz';
       await fillProductSelect('domates');
       simPrevProduct.value = 'domates';
       simArea.value = 26;
