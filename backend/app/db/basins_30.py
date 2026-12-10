@@ -37,8 +37,8 @@ BASINS_30 = [
     ("gap_harran",       "GAP Havzası",                "GAP Havzası",     "Sıcak yarı kurak",         135e6,104e6,  450, 36.2, 39.00, 37.15, "Pamuk, mercimek, Antep fıstığı ve mısır",     0, 0),
     ("orta_firat",       "Batı GAP Havzası",           "Batı GAP",        "Yarı kurak Akdeniz geçiş",  72e6, 54e6,  680, 34.2, 37.45, 37.10, "Antep fıstığı, mercimek, zeytin ve üzüm",     0, 0),
     ("dogu_akdeniz",     "Doğu Akdeniz Havzası",       "Doğu Akdeniz",    "Akdeniz (sıcak ova)",       96e6, 65e6,   40, 33.2, 35.55, 37.05, "Narenciye, mısır, pamuk, soya, karpuz ve ceviz", 0, 0),
-    ("orta_akdeniz",     "Kıyı Akdeniz Havzası",       "Kıyı Akdeniz",    "Akdeniz (sıcak-nemli kıyı)",64e6, 40.5e6, 45, 32.5, 33.25, 36.45, "Muz, limon, narenciye, çilek, avokado ve üzüm", 0, 0),
-    ("bati_akdeniz",     "Ege Yayla Havzası",          "Ege Yayla",       "Akdeniz-yayla geçiş",       76e6, 48e6,  380, 32.8, 29.65, 37.35, "Sera domates-biber-salatalık, portakal, armut ve nar", 0, 0),
+    ("orta_akdeniz",     "Kıyı Akdeniz Havzası",       "Kıyı Akdeniz",    "Akdeniz (sıcak-nemli kıyı)",98e6, 62.5e6, 45, 32.8, 32.15, 36.65, "Sera domates-biber-salatalık, muz, narenciye, çilek ve avokado", 0, 0),
+    ("bati_akdeniz",     "Ege Yayla Havzası",          "Ege Yayla",       "Ege-yayla geçiş",           68e6, 42e6,  680, 30.2, 29.25, 37.65, "Üzüm, armut, nar, şeftali, tütün ve elma",     0, 0),
     ("orta_kizilirmak",  "Orta Kızılırmak Havzası",    "Orta Kızılırmak", "Yarı kurak karasal",        74e6, 56e6, 1180, 28.8, 34.45, 39.25, "Patates, kuru fasulye, nohut, mercimek ve elma", 0, 0),
     ("konya_kapali",     "Orta Anadolu Havzası",       "Orta Anadolu",    "Yarı kurak karasal",       115e6, 98.5e6,1020, 29.8, 32.95, 38.35, "Buğday, arpa, pancar, fasulye, ayçiçeği ve aspir", 0, 0),
     ("malatya_adiyaman", "Fırat Havzası",              "Fırat Havzası",   "Karasal-Akdeniz geçiş",     66e6, 41e6,  890, 30.5, 38.30, 38.10, "Kayısı, tütün, Antep fıstığı ve üzüm",        0, 0),
@@ -53,7 +53,7 @@ PROVINCE_TO_BASIN = {
     4: "kura",             # Ağrı → Büyük Ağrı
     5: "yesilirmak",       # Amasya → Yeşilırmak
     6: "konya_kapali",     # Ankara → Orta Anadolu
-    7: "bati_akdeniz",     # Antalya → Ege Yayla / Batı Akdeniz
+    7: "orta_akdeniz",     # Antalya → Kıyı Akdeniz (Mersin + Antalya)
     8: "dogu_karadeniz",   # Artvin → Doğu Karadeniz
     9: "buyuk_menderes",   # Aydın → Kıyı Ege
     10: "guney_marmara",   # Balıkesir → Güney Marmara
@@ -221,20 +221,17 @@ BASIN_RULES_30 = [
     ("ic_ege", "pancar",  1,  7000,  5800),            # Afyon/Uşak şeker pancarı %83 Yığılma
     ("ic_ege", "tutun",   0,  6000,  3300),            # Uşak
     ("ic_ege", "nohut",   0,  6500,  3200),
-    # 9. Batı Akdeniz – Antalya
-    ("bati_akdeniz", "domates",   1, 18000, 14400),    # Antalya sera domates #1 (%80 Yığılma)
-    ("bati_akdeniz", "salatalik", 1, 12000,  7800),    # Antalya sera salatalık #1
-    ("bati_akdeniz", "biber",     1, 11000,  6400),    # Antalya sera biber #1
-    ("bati_akdeniz", "portakal",  1, 16000,  9800),    # Finike portakalı #1
-    ("bati_akdeniz", "nar",       1,  9000,  5400),    # Antalya nar #1
-    ("bati_akdeniz", "karpuz",    1, 11000,  6500),    # Antalya karpuz #2
-    ("bati_akdeniz", "armut",     1,  7500,  4400),    # Antalya/Korkuteli armut (%12,5)
-    ("bati_akdeniz", "avokado",   1,  4500,  3600),    # %80 Yığılma
-    ("bati_akdeniz", "muz",       0,  5500,  4600),    # Antalya muz (%27 pay · %84 Yığılma, ikincil)
-    ("bati_akdeniz", "limon",     0,  6500,  3600),    # Finike/Antalya limon (ikincil)
-    ("bati_akdeniz", "mandalina", 0,  8000,  4400),
-    ("bati_akdeniz", "cilek",     0,  4500,  2100),
-    # 10. Göller Bölgesi (Isparta, Burdur)
+    # 26. Ege Yayla Havzası (Denizli, Batı Toros yaylaları)
+    ("bati_akdeniz", "uzum",      1, 18000, 10800),    # Denizli Çal/Buldan üzüm #3 (%8,5)
+    ("bati_akdeniz", "armut",     1,  9500,  5600),    # Korkuteli/Yayla armut (%12,5)
+    ("bati_akdeniz", "nar",       1,  9000,  5400),    # Denizli/Antalya yayla nar
+    ("bati_akdeniz", "seftali",   0,  7500,  4400),    # Denizli şeftali (%7,7)
+    ("bati_akdeniz", "tutun",     0,  7500,  4200),    # Denizli tütün
+    ("bati_akdeniz", "elma",      0,  7000,  4100),    # Elmalı/Korkuteli yayla elması
+    ("bati_akdeniz", "ceviz",     0,  5500,  3100),    # Denizli/Çameli cevizi
+    ("bati_akdeniz", "bugday",    0, 14000,  8200),
+    ("bati_akdeniz", "arpa",      0, 10000,  5800),
+    # 30. Göller Havzası (Isparta, Burdur)
     ("goller_bolgesi", "elma",   1, 18000, 11600),     # Isparta elma #1
     ("goller_bolgesi", "gul",    1,  6500,  3900),     # Isparta yağlık gül #1
     ("goller_bolgesi", "kiraz",  1,  7000,  4100),     # Uluborlu/Isparta
@@ -243,20 +240,21 @@ BASIN_RULES_30 = [
     ("goller_bolgesi", "armut",  0,  6500,  3700),     # Isparta/Burdur armut (ikincil)
     ("goller_bolgesi", "yonca",  0,  7000,  3900),
     ("goller_bolgesi", "pancar", 0,  5000,  3900),     # %78 Yığılma
-    # 11. Orta Akdeniz – Anamur / Mersin
-    ("orta_akdeniz", "limon",      1, 18000, 13700),   # Mersin limon #1 (%76 Yığılma)
-    ("orta_akdeniz", "muz",        1, 12000,  8200),   # Anamur/Mersin muz #1 (%72,2)
-    ("orta_akdeniz", "cilek",      1,  7000,  2600),   # Silifke/Anamur çilek #1 (188 bin ton)
-    ("orta_akdeniz", "portakal",   1, 14000,  8400),
-    ("orta_akdeniz", "mandalina",  1, 13000,  7200),
+    # 25. Kıyı Akdeniz Havzası (Antalya + Mersin)
+    ("orta_akdeniz", "domates",    1, 24000, 19200),   # Antalya/Mersin sera domates #1 (%80 Yığılma)
+    ("orta_akdeniz", "salatalik",  1, 16000, 10400),   # Antalya/Mersin sera salatalık #1
+    ("orta_akdeniz", "biber",      1, 14000,  8200),   # Antalya/Mersin sera biber #1
+    ("orta_akdeniz", "limon",      1, 18000, 13700),   # Mersin/Antalya limon #1 (%76 Yığılma)
+    ("orta_akdeniz", "muz",        1, 16000, 11200),   # Mersin/Alanya/Gazipaşa muz #1 (%99 pay)
+    ("orta_akdeniz", "cilek",      1,  9000,  3600),   # Silifke/Anamur/Antalya çilek #1 (%40 Dengeli)
+    ("orta_akdeniz", "portakal",   1, 24000, 14800),   # Finike/Antalya/Mersin portakal #1
+    ("orta_akdeniz", "mandalina",  1, 16000,  9200),   # Mersin/Antalya mandalina
     ("orta_akdeniz", "uzum",       1, 14000,  8400),   # Mersin/Tarsus üzüm #2 (%9,2)
     ("orta_akdeniz", "seftali",    1, 11000,  6800),   # Mersin şeftali #2 (%16,6)
-    ("orta_akdeniz", "domates",    1,  9000,  7100),   # Mersin sera domates #2 (%79 Yığılma)
-    ("orta_akdeniz", "avokado",    1,  3000,  2850),   # Alanya/Gazipaşa/Anamur (%95 Kritik)
+    ("orta_akdeniz", "karpuz",     1, 12000,  7200),   # Antalya karpuz #2
+    ("orta_akdeniz", "nar",        1, 10000,  6100),   # Antalya nar #1
+    ("orta_akdeniz", "avokado",    1,  6500,  6100),   # Alanya/Gazipaşa/Antalya (%94 Kritik)
     ("orta_akdeniz", "kayisi",     0,  8000,  4800),   # Mut turfanda kayısısı (Malatya anavatan)
-    ("orta_akdeniz", "salatalik",  0,  6000,  3400),   # Mersin sera salatalık #2
-    ("orta_akdeniz", "nar",        0,  6000,  3300),
-    ("orta_akdeniz", "biber",      0,  5500,  3100),
     ("orta_akdeniz", "yerfistigi", 0,  5000,  2900),
     # 12. Doğu Akdeniz – Çukurova (Adana, Osmaniye, Hatay, Kahramanmaraş)
     ("dogu_akdeniz", "misir",      1, 28000, 19200),   # Adana dane mısır

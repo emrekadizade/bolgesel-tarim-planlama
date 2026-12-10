@@ -756,10 +756,10 @@ def run_scenario(scenario_name: str, _user: dict = Depends(require_roles("admin"
             )
             return {
                 "scenario": "banana",
-                "focus_region": "bati_akdeniz",
+                "focus_region": "dogu_akdeniz",
                 "focus_product": "muz",
                 "focus_area": 26,
-                "message": "Muz krizi aktif: Batı Akdeniz (Antalya) ve Doğu Akdeniz (Hatay) ikincil izinleri kilitlendi, yalnızca Anamur–Mersin açık.",
+                "message": "Muz krizi aktif: Doğu Akdeniz (Hatay/Adana) ikincil izinleri kilitlendi, yalnızca Kıyı Akdeniz (Mersin/Antalya) açık.",
             }
         if scenario_name == "drought":
             conn.execute(
