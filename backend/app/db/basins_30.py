@@ -10,124 +10,124 @@ from typing import Any
 RAW_PROVINCES_PATH = Path(__file__).resolve().parent / "turkiye_provinces_raw.json"
 RAW_COORDS_PATH = Path(__file__).resolve().parent / "turkiye_district_coords.json"
 
-# 30 Tarım Havzası (Tarım ve Orman Bakanlığı Havza Bazlı Destekleme Modeli uyumlu)
+# 30 Resmi Tarım Havzası (Tarım ve Orman Bakanlığı Türkiye Tarım Havzaları Üretim ve Destekleme Modeli)
 # (id, name, short_name, climate_type, budget_m3, used_m3, avg_altitude, avg_summer_temp, lon, lat, focus, livestock, cash_restricted)
 BASINS_30 = [
-    ("trakya",          "Trakya Havzası",                       "Trakya",          "Geçiş (ılıman-karasal)",   62e6, 33e6,  140, 28.5, 27.35, 41.55, "Ayçiçeği, buğday ve kanola",                0, 0),
-    ("meric_ergene",    "Meriç – Ergene Havzası",               "Meriç-Ergene",    "Geçiş (ılıman-sulak)",     58e6, 36e6,   90, 29.0, 26.55, 41.20, "Çeltik, ayçiçeği ve buğday",                0, 0),
-    ("kuzey_marmara",   "Kuzey Marmara Havzası",                "K. Marmara",      "Ilıman-nemli geçiş",       55e6, 26e6,  110, 27.8, 29.95, 40.78, "Mısır, fındık, sebze ve ayçiçeği",          0, 0),
-    ("guney_marmara",   "Güney Marmara Havzası",                "G. Marmara",      "Akdeniz-Marmara geçiş",    78e6, 46e6,  160, 29.2, 28.55, 40.15, "Şeftali, armut, zeytin, domates ve soğan",  0, 0),
-    ("kuzey_ege",       "Kuzey Ege Havzası",                    "Kuzey Ege",       "Akdeniz (ılıman kıyı)",    54e6, 34e6,  150, 30.5, 27.05, 39.25, "Zeytin, domates, elma, şeftali ve pamuk",   0, 0),
-    ("kucuk_menderes",  "Gediz – Küçük Menderes Havzası",       "Gediz-K.Menderes","Akdeniz (ılıman)",         72e6, 51e6,  140, 31.5, 27.85, 38.42, "Üzüm, zeytin, kiraz, tütün ve patates",     0, 0),
-    ("buyuk_menderes",  "Büyük Menderes Havzası",               "B. Menderes",     "Akdeniz (sıcak vadi)",     82e6, 58e6,  180, 32.0, 28.35, 37.82, "İncir, zeytin, pamuk, tütün ve narenciye",  0, 0),
-    ("ic_ege",          "İç Ege – Afyon / Kütahya Havzası",     "İç Ege",          "Karasal geçiş",            56e6, 39e6, 1020, 28.2, 30.15, 38.75, "Haşhaş, patates, buğday, arpa ve kiraz",    0, 0),
-    ("bati_akdeniz",    "Batı Akdeniz – Antalya Havzası",       "Batı Akdeniz",    "Akdeniz (sıcak kıyı)",     76e6, 48e6,   65, 32.8, 30.72, 36.88, "Sera domates-salatalık-biber, portakal ve nar", 0, 0),
-    ("goller_bolgesi",  "Göller Bölgesi Havzası",               "Göller Bölgesi",  "Akdeniz-karasal geçiş",    48e6, 33e6,  990, 28.8, 30.45, 37.72, "Elma, yağlık gül, kiraz ve hububat",        0, 0),
-    ("orta_akdeniz",    "Orta Akdeniz – Anamur / Mersin Havzası","Anamur-Mersin",  "Akdeniz (sıcak-nemli kıyı)",64e6,40.5e6,  45, 32.5, 33.45, 36.45, "Limon, muz, narenciye, çilek, avokado ve kayısı", 0, 0),
-    ("dogu_akdeniz",    "Doğu Akdeniz – Çukurova Havzası",      "Çukurova",        "Akdeniz (sıcak ova)",      96e6, 65e6,   40, 33.2, 35.45, 37.00, "Narenciye, mısır, pamuk, buğday, soya ve karpuz", 0, 0),
-    ("bati_karadeniz",  "Batı Karadeniz Havzası",               "B. Karadeniz",    "Ilıman-yağışlı okyanusal", 88e6, 31e6,  240, 25.5, 32.45, 41.35, "Fındık, mısır, çeltik ve buğday",           0, 0),
-    ("orta_karadeniz",  "Orta Karadeniz – Bafra / Ordu Havzası","O. Karadeniz",    "Ilıman-yağışlı kıyı",      92e6, 35e6,  110, 26.2, 36.55, 41.18, "Fındık, çeltik, mısır ve sebze",            0, 0),
-    ("yesilirmak",      "Yeşilırmak – Amasya / Tokat Havzası",  "Yeşilırmak",      "Karadeniz-iç geçiş",       68e6, 38e6,  520, 27.5, 36.15, 40.45, "Elma, kuru soğan, şeker pancarı ve buğday", 0, 0),
-    ("dogu_karadeniz",  "Doğu Karadeniz Sahil Havzası",         "D. Karadeniz",    "Nemli okyanusal",         110e6, 34e6,   95, 25.2, 40.25, 40.95, "Çay, fındık, kivi ve Satsuma mandalina",    0, 0),
-    ("coruh",           "Çoruh – Gümüşhane / Bayburt Havzası",  "Çoruh",           "Dağlık karasal geçiş",     46e6, 18e6, 1380, 24.5, 40.55, 40.45, "Yem bitkileri, arpa, elma ve hayvancılık",  620000, 0),
-    ("sakarya",         "Sakarya – Eskişehir / Ankara Havzası", "Sakarya-Ankara",  "Yarı kurak karasal",       84e6, 64e6,  860, 29.2, 31.85, 39.75, "Buğday, arpa, soğan, nohut ve aspir",       0, 0),
-    ("tuz_golu",        "Tuz Gölü – Aksaray Havzası",           "Tuz Gölü",        "Kurak-yarı kurak",         58e6, 48.5e6, 980, 30.2, 33.75, 38.65, "Buğday, arpa, aspir, ayçiçeği ve kuru tarım", 0, 0),
-    ("konya_kapali",    "Konya Kapalı Havzası",                 "Konya Kapalı",    "Yarı kurak karasal",      115e6, 96.5e6,1020, 29.8, 32.85, 37.85, "Buğday, arpa, pancar, mısır ve kuru fasulye", 0, 0),
-    ("orta_kizilirmak", "Orta Kızılırmak – Kayseri / Niğde",    "O. Kızılırmak",   "Yarı kurak karasal",       74e6, 56e6, 1180, 28.8, 34.85, 38.65, "Patates, kuru fasulye, elma, nohut ve mercimek", 0, 0),
-    ("yukari_kizilirmak","Yukarı Kızılırmak – Sivas Havzası",   "Y. Kızılırmak",   "Sert karasal",             62e6, 31e6, 1320, 25.8, 37.05, 39.72, "Buğday, arpa, patates ve kaba yem",         980000, 0),
-    ("yukari_firat",    "Yukarı Fırat – Erzincan / Elazığ",     "Yukarı Fırat",    "Karasal vadi",             68e6, 33e6, 1150, 28.5, 39.45, 39.15, "Üzüm, kayısı, buğday ve kaba yem",          840000, 0),
-    ("malatya_adiyaman","Malatya – Adıyaman Havzası",           "Malatya-Adıyaman","Karasal-Akdeniz geçiş",    66e6, 41e6,  890, 30.5, 38.30, 38.10, "Kayısı, Antep fıstığı, üzüm ve badem",      0, 0),
-    ("aras",            "Aras – Erzurum / Iğdır / Ağrı Havzası","Aras Havzası",    "Sert karasal",             76e6, 32e6, 1780, 24.5, 42.35, 39.85, "Hayvancılık, kaba yem, kayısı ve patates", 1650000, 1),
-    ("kura",            "Kura – Kars / Ardahan Havzası",        "Kura-Kars",       "Sert yüksek yayla",        58e6, 20e6, 1850, 22.8, 43.05, 40.85, "Hayvancılık ve kaba yem (yonca-korunga)",  1350000, 1),
-    ("van_golu",        "Van Gölü – Muş / Bitlis Havzası",      "Van Gölü",        "Sert karasal yayla",       64e6, 27e6, 1720, 25.0, 42.85, 38.55, "Hayvancılık, kaba yem, arpa ve buğday",    1480000, 1),
-    ("orta_firat",      "Orta Fırat – Gaziantep / Kilis",       "Orta Fırat",      "Yarı kurak Akdeniz geçiş", 72e6, 54e6,  680, 34.2, 37.38, 37.02, "Antep fıstığı, zeytin, üzüm ve mercimek",   0, 0),
-    ("gap_harran",      "GAP – Şanlıurfa / Harran Havzası",     "GAP-Harran",      "Sıcak yarı kurak",        135e6,104e6,  450, 36.2, 39.00, 37.15, "Pamuk, mercimek, buğday ve mısır",          0, 0),
-    ("dicle",           "Dicle – Diyarbakır / Mardin Havzası",  "Dicle Havzası",   "Sıcak yarı kurak",        108e6, 76e6,  610, 35.8, 40.55, 37.75, "Karpuz, mercimek, buğday, pamuk ve fıstık", 0, 0),
+    ("guney_marmara",    "Güney Marmara Havzası",      "Güney Marmara",   "Akdeniz-Marmara geçiş",     78e6, 46e6,  160, 29.2, 28.55, 40.15, "Şeftali, armut, kivi, zeytin ve silaj",       0, 0),
+    ("bati_karadeniz",   "Batı Karadeniz Havzası",     "Batı Karadeniz",  "Ilıman-yağışlı okyanusal",  88e6, 31e6,  240, 25.5, 32.35, 41.45, "Çeltik, fındık, mısır ve buğday",             0, 0),
+    ("trakya",           "Kuzey Batı Anadolu Havzası", "K. Batı Anadolu", "Karadeniz-iç geçiş",        68e6, 29e6,  720, 26.5, 32.95, 40.85, "Buğday, arpa, patates, çeltik ve silaj",      0, 0),
+    ("dogu_karadeniz",   "Doğu Karadeniz Havzası",     "Doğu Karadeniz",  "Nemli okyanusal",          110e6, 34e6,   95, 25.2, 40.25, 40.95, "Çay, fındık, kivi ve Satsuma mandalina",      0, 0),
+    ("aras",             "Karasu Aras Havzası",        "Karasu Aras",     "Sert karasal",              76e6, 32e6, 1780, 24.5, 41.65, 39.95, "Hayvancılık, kaba yem, patates ve arpa", 1650000, 1),
+    ("kuzey_marmara",    "Kuzey Marmara Havzası",      "Kuzey Marmara",   "Ilıman-nemli geçiş",        55e6, 26e6,  110, 27.8, 29.65, 40.85, "Kivi, fındık, mısır, ayçiçeği ve sebze",      0, 0),
+    ("kura",             "Büyük Ağrı Havzası",         "Büyük Ağrı",      "Sert yüksek yayla",         58e6, 20e6, 1850, 22.8, 43.55, 40.15, "Hayvancılık, kaba yem, kayısı ve arpa",  1350000, 1),
+    ("sakarya",          "Söğüt Havzası",              "Söğüt Havzası",   "Yarı kurak karasal geçiş",  84e6, 64e6,  860, 29.2, 30.55, 39.85, "Buğday, arpa, soğan, nohut, aspir ve pancar", 0, 0),
+    ("coruh",            "Çoruh Havzası",              "Çoruh Havzası",   "Dağlık karasal geçiş",      46e6, 18e6, 1380, 24.5, 40.55, 40.45, "Yem bitkileri, arpa, elma ve hayvancılık",620000, 0),
+    ("yukari_firat",     "Yukarı Fırat Havzası",       "Yukarı Fırat",    "Karasal vadi",              68e6, 33e6, 1150, 28.5, 39.45, 39.25, "Kaba yem, üzüm, kuru fasulye ve kayısı",  840000, 0),
+    ("buyuk_menderes",   "Kıyı Ege Havzası",           "Kıyı Ege",        "Akdeniz (sıcak vadi)",      82e6, 58e6,  180, 32.0, 27.85, 37.85, "İncir, zeytin, çilek, pamuk, üzüm ve tütün",  0, 0),
+    ("van_golu",         "Van Gölü Havzası",           "Van Gölü",        "Sert karasal yayla",        64e6, 27e6, 1720, 25.0, 42.85, 38.65, "Hayvancılık, kaba yem, arpa ve buğday",  1480000, 1),
+    ("yukari_kizilirmak","Erciyes Havzası",            "Erciyes Havzası", "Sert karasal",              62e6, 31e6, 1320, 25.8, 35.85, 38.95, "Buğday, arpa, yulaf, patates ve kaba yem",980000, 0),
+    ("kuzey_ege",        "Kaz Dağları Havzası",        "Kaz Dağları",     "Akdeniz (ılıman kıyı)",     54e6, 34e6,  150, 30.5, 26.85, 39.75, "Zeytin, şeftali, domates, elma ve kanola",    0, 0),
+    ("ic_ege",           "İç Ege Havzası",             "İç Ege",          "Karasal geçiş",             56e6, 39e6, 1020, 28.2, 30.15, 38.75, "Haşhaş, patates, kiraz, pancar ve hububat",   0, 0),
+    ("kucuk_menderes",   "Gediz Havzası",              "Gediz Havzası",   "Akdeniz (ılıman)",          72e6, 51e6,  140, 31.5, 27.85, 38.55, "Üzüm, zeytin, kiraz, tütün, patates ve silaj",0, 0),
+    ("meric_ergene",     "Meriç Havzası",              "Meriç Havzası",   "Geçiş (ılıman-sulak)",      62e6, 37e6,   90, 29.0, 26.95, 41.35, "Çeltik, ayçiçeği, buğday ve kanola",          0, 0),
+    ("yesilirmak",       "Yeşilırmak Havzası",         "Yeşilırmak",      "Karadeniz-iç geçiş",        68e6, 38e6,  520, 27.5, 36.15, 40.45, "Kuru soğan, ceviz, elma, buğday ve pancar",   0, 0),
+    ("orta_karadeniz",   "Orta Karadeniz Havzası",     "Orta Karadeniz",  "Ilıman-yağışlı kıyı",       92e6, 35e6,  110, 26.2, 36.55, 41.18, "Fındık, çeltik, kivi ve mısır",               0, 0),
+    ("dicle",            "Karacadağ Havzası",          "Karacadağ",       "Sıcak yarı kurak",         108e6, 76e6,  610, 35.8, 40.15, 37.75, "Mercimek, buğday, pamuk, karpuz ve fıstık",   0, 0),
+    ("tuz_golu",         "Zap Havzası",                "Zap Havzası",     "Sarp dağlık karasal",       44e6, 16e6, 1650, 26.5, 43.45, 37.55, "Hayvancılık, kaba yem, ceviz ve hububat", 780000, 1),
+    ("gap_harran",       "GAP Havzası",                "GAP Havzası",     "Sıcak yarı kurak",         135e6,104e6,  450, 36.2, 39.00, 37.15, "Pamuk, mercimek, Antep fıstığı ve mısır",     0, 0),
+    ("orta_firat",       "Batı GAP Havzası",           "Batı GAP",        "Yarı kurak Akdeniz geçiş",  72e6, 54e6,  680, 34.2, 37.45, 37.10, "Antep fıstığı, mercimek, zeytin ve üzüm",     0, 0),
+    ("dogu_akdeniz",     "Doğu Akdeniz Havzası",       "Doğu Akdeniz",    "Akdeniz (sıcak ova)",       96e6, 65e6,   40, 33.2, 35.55, 37.05, "Narenciye, mısır, pamuk, soya, karpuz ve ceviz", 0, 0),
+    ("orta_akdeniz",     "Kıyı Akdeniz Havzası",       "Kıyı Akdeniz",    "Akdeniz (sıcak-nemli kıyı)",64e6, 40.5e6, 45, 32.5, 33.25, 36.45, "Muz, limon, narenciye, çilek, avokado ve üzüm", 0, 0),
+    ("bati_akdeniz",     "Ege Yayla Havzası",          "Ege Yayla",       "Akdeniz-yayla geçiş",       76e6, 48e6,  380, 32.8, 29.65, 37.35, "Sera domates-biber-salatalık, portakal, armut ve nar", 0, 0),
+    ("orta_kizilirmak",  "Orta Kızılırmak Havzası",    "Orta Kızılırmak", "Yarı kurak karasal",        74e6, 56e6, 1180, 28.8, 34.45, 39.25, "Patates, kuru fasulye, nohut, mercimek ve elma", 0, 0),
+    ("konya_kapali",     "Orta Anadolu Havzası",       "Orta Anadolu",    "Yarı kurak karasal",       115e6, 98.5e6,1020, 29.8, 32.95, 38.35, "Buğday, arpa, pancar, fasulye, ayçiçeği ve aspir", 0, 0),
+    ("malatya_adiyaman", "Fırat Havzası",              "Fırat Havzası",   "Karasal-Akdeniz geçiş",     66e6, 41e6,  890, 30.5, 38.30, 38.10, "Kayısı, tütün, Antep fıstığı ve üzüm",        0, 0),
+    ("goller_bolgesi",   "Göller Havzası",             "Göller Havzası",  "Akdeniz-karasal geçiş",     48e6, 33e6,  990, 28.8, 30.55, 37.75, "Elma, yağlık gül, kiraz, armut ve hububat",   0, 0),
 ]
 
-# 81 İl (plaka kodu 1..81) → Varsayılan Tarım Havzası
+# 81 İl (plaka kodu 1..81) → Resmi 30 Tarım Havzası
 PROVINCE_TO_BASIN = {
-    1: "dogu_akdeniz",     # Adana
-    2: "malatya_adiyaman", # Adıyaman
-    3: "ic_ege",           # Afyonkarahisar
-    4: "aras",             # Ağrı
-    5: "yesilirmak",       # Amasya
-    6: "sakarya",          # Ankara
-    7: "bati_akdeniz",     # Antalya
-    8: "dogu_karadeniz",   # Artvin
-    9: "buyuk_menderes",   # Aydın
-    10: "kuzey_ege",       # Balıkesir
-    11: "guney_marmara",   # Bilecik
-    12: "yukari_firat",    # Bingöl
-    13: "van_golu",        # Bitlis
-    14: "bati_karadeniz",  # Bolu
-    15: "goller_bolgesi",  # Burdur
-    16: "guney_marmara",   # Bursa
-    17: "kuzey_ege",       # Çanakkale
-    18: "sakarya",         # Çankırı
-    19: "yesilirmak",      # Çorum
-    20: "buyuk_menderes",  # Denizli
-    21: "dicle",           # Diyarbakır
-    22: "meric_ergene",    # Edirne
-    23: "yukari_firat",    # Elazığ
-    24: "yukari_firat",    # Erzincan
-    25: "aras",            # Erzurum
-    26: "sakarya",         # Eskişehir
-    27: "orta_firat",      # Gaziantep
-    28: "dogu_karadeniz",  # Giresun
-    29: "coruh",           # Gümüşhane
-    30: "van_golu",        # Hakkari
-    31: "dogu_akdeniz",    # Hatay
-    32: "goller_bolgesi",  # Isparta
-    33: "orta_akdeniz",    # Mersin
-    34: "kuzey_marmara",   # İstanbul
-    35: "kucuk_menderes",  # İzmir
-    36: "kura",            # Kars
-    37: "bati_karadeniz",  # Kastamonu
-    38: "orta_kizilirmak", # Kayseri
-    39: "trakya",          # Kırklareli
-    40: "orta_kizilirmak", # Kırşehir
-    41: "kuzey_marmara",   # Kocaeli
-    42: "konya_kapali",    # Konya
-    43: "ic_ege",          # Kütahya
-    44: "malatya_adiyaman",# Malatya
-    45: "kucuk_menderes",  # Manisa
-    46: "dogu_akdeniz",    # Kahramanmaraş
-    47: "dicle",           # Mardin
-    48: "buyuk_menderes",  # Muğla
-    49: "van_golu",        # Muş
-    50: "orta_kizilirmak", # Nevşehir
-    51: "orta_kizilirmak", # Niğde
-    52: "orta_karadeniz",  # Ordu
-    53: "dogu_karadeniz",  # Rize
-    54: "kuzey_marmara",   # Sakarya
-    55: "orta_karadeniz",  # Samsun
-    56: "dicle",           # Siirt
-    57: "bati_karadeniz",  # Sinop
-    58: "yukari_kizilirmak",# Sivas
-    59: "trakya",          # Tekirdağ
-    60: "yesilirmak",      # Tokat
-    61: "dogu_karadeniz",  # Trabzon
-    62: "yukari_firat",    # Tunceli
-    63: "gap_harran",      # Şanlıurfa
-    64: "ic_ege",          # Uşak
-    65: "van_golu",        # Van
-    66: "orta_kizilirmak", # Yozgat
-    67: "bati_karadeniz",  # Zonguldak
-    68: "tuz_golu",        # Aksaray
-    69: "coruh",           # Bayburt
-    70: "konya_kapali",    # Karaman
-    71: "orta_kizilirmak", # Kırıkkale
-    72: "dicle",           # Batman
-    73: "dicle",           # Şırnak
-    74: "bati_karadeniz",  # Bartın
-    75: "kura",            # Ardahan
-    76: "aras",            # Iğdır
-    77: "kuzey_marmara",   # Yalova
-    78: "bati_karadeniz",  # Karabük
-    79: "orta_firat",      # Kilis
-    80: "dogu_akdeniz",    # Osmaniye
-    81: "bati_karadeniz",  # Düzce
+    1: "dogu_akdeniz",     # Adana → Doğu Akdeniz
+    2: "malatya_adiyaman", # Adıyaman → Fırat
+    3: "ic_ege",           # Afyonkarahisar → İç Ege
+    4: "kura",             # Ağrı → Büyük Ağrı
+    5: "yesilirmak",       # Amasya → Yeşilırmak
+    6: "konya_kapali",     # Ankara → Orta Anadolu
+    7: "bati_akdeniz",     # Antalya → Ege Yayla / Batı Akdeniz
+    8: "dogu_karadeniz",   # Artvin → Doğu Karadeniz
+    9: "buyuk_menderes",   # Aydın → Kıyı Ege
+    10: "guney_marmara",   # Balıkesir → Güney Marmara
+    11: "sakarya",         # Bilecik → Söğüt
+    12: "yukari_firat",    # Bingöl → Yukarı Fırat
+    13: "van_golu",        # Bitlis → Van Gölü
+    14: "trakya",          # Bolu → Kuzey Batı Anadolu
+    15: "goller_bolgesi",  # Burdur → Göller
+    16: "guney_marmara",   # Bursa → Güney Marmara
+    17: "kuzey_ege",       # Çanakkale → Kaz Dağları
+    18: "trakya",          # Çankırı → Kuzey Batı Anadolu
+    19: "yesilirmak",      # Çorum → Yeşilırmak
+    20: "bati_akdeniz",    # Denizli → Ege Yayla
+    21: "dicle",           # Diyarbakır → Karacadağ
+    22: "meric_ergene",    # Edirne → Meriç
+    23: "yukari_firat",    # Elazığ → Yukarı Fırat
+    24: "yukari_firat",    # Erzincan → Yukarı Fırat
+    25: "aras",            # Erzurum → Karasu Aras
+    26: "sakarya",         # Eskişehir → Söğüt
+    27: "orta_firat",      # Gaziantep → Batı GAP
+    28: "dogu_karadeniz",  # Giresun → Doğu Karadeniz
+    29: "coruh",           # Gümüşhane → Çoruh
+    30: "tuz_golu",        # Hakkari → Zap
+    31: "dogu_akdeniz",    # Hatay → Doğu Akdeniz
+    32: "goller_bolgesi",  # Isparta → Göller
+    33: "orta_akdeniz",    # Mersin → Kıyı Akdeniz
+    34: "kuzey_marmara",   # İstanbul → Kuzey Marmara
+    35: "kucuk_menderes",  # İzmir → Gediz
+    36: "kura",            # Kars → Büyük Ağrı
+    37: "trakya",          # Kastamonu → Kuzey Batı Anadolu
+    38: "yukari_kizilirmak",# Kayseri → Erciyes
+    39: "meric_ergene",    # Kırklareli → Meriç
+    40: "orta_kizilirmak", # Kırşehir → Orta Kızılırmak
+    41: "kuzey_marmara",   # Kocaeli → Kuzey Marmara
+    42: "konya_kapali",    # Konya → Orta Anadolu
+    43: "ic_ege",          # Kütahya → İç Ege
+    44: "malatya_adiyaman",# Malatya → Fırat
+    45: "kucuk_menderes",  # Manisa → Gediz
+    46: "dogu_akdeniz",    # Kahramanmaraş → Doğu Akdeniz
+    47: "dicle",           # Mardin → Karacadağ
+    48: "buyuk_menderes",  # Muğla → Kıyı Ege
+    49: "van_golu",        # Muş → Van Gölü
+    50: "orta_kizilirmak", # Nevşehir → Orta Kızılırmak
+    51: "orta_kizilirmak", # Niğde → Orta Kızılırmak
+    52: "orta_karadeniz",  # Ordu → Orta Karadeniz
+    53: "dogu_karadeniz",  # Rize → Doğu Karadeniz
+    54: "kuzey_marmara",   # Sakarya → Kuzey Marmara
+    55: "orta_karadeniz",  # Samsun → Orta Karadeniz
+    56: "dicle",           # Siirt → Karacadağ
+    57: "bati_karadeniz",  # Sinop → Batı Karadeniz
+    58: "yukari_kizilirmak",# Sivas → Erciyes
+    59: "meric_ergene",    # Tekirdağ → Meriç
+    60: "yesilirmak",      # Tokat → Yeşilırmak
+    61: "dogu_karadeniz",  # Trabzon → Doğu Karadeniz
+    62: "yukari_firat",    # Tunceli → Yukarı Fırat
+    63: "gap_harran",      # Şanlıurfa → GAP
+    64: "ic_ege",          # Uşak → İç Ege
+    65: "van_golu",        # Van → Van Gölü
+    66: "orta_kizilirmak", # Yozgat → Orta Kızılırmak
+    67: "bati_karadeniz",  # Zonguldak → Batı Karadeniz
+    68: "konya_kapali",    # Aksaray → Orta Anadolu
+    69: "coruh",           # Bayburt → Çoruh
+    70: "konya_kapali",    # Karaman → Orta Anadolu
+    71: "orta_kizilirmak", # Kırıkkale → Orta Kızılırmak
+    72: "dicle",           # Batman → Karacadağ
+    73: "tuz_golu",        # Şırnak → Zap
+    74: "bati_karadeniz",  # Bartın → Batı Karadeniz
+    75: "kura",            # Ardahan → Büyük Ağrı
+    76: "kura",            # Iğdır → Büyük Ağrı
+    77: "kuzey_marmara",   # Yalova → Kuzey Marmara
+    78: "trakya",          # Karabük → Kuzey Batı Anadolu
+    79: "orta_firat",      # Kilis → Batı GAP
+    80: "dogu_akdeniz",    # Osmaniye → Doğu Akdeniz
+    81: "bati_karadeniz",  # Düzce → Batı Karadeniz
 }
 
 # Özel ilçe → havza düzeltmeleri (mikroklima / kıyı geçişleri)
@@ -148,19 +148,21 @@ DISTRICT_BASIN_OVERRIDES = {
 
 # 30 Havza için stratejik ürün kotaları: (basin_id, product_id, is_primary_hub, max_quota, planned)
 BASIN_RULES_30 = [
-    # 1. Trakya
-    ("trakya", "aycicegi", 1, 22000, 14200),
-    ("trakya", "bugday",   1, 26000, 16800),
-    ("trakya", "kanola",   1, 10000,  5400),
-    ("trakya", "arpa",     0,  9000,  5100),
+    # 3. Kuzey Batı Anadolu (Bolu, Kastamonu, Karabük, Çankırı)
+    ("trakya", "bugday",   1, 20000, 12800),
+    ("trakya", "arpa",     1, 14000,  8400),
+    ("trakya", "patates",  0,  7500,  4200),        # Bolu patatesi
+    ("trakya", "celtik",   0,  6500,  4100),        # Tosya/Kastamonu
     ("trakya", "misir",    0,  6000,  3100),
-    ("trakya", "silaj",    0,  7000,  3800),        # Trakya hayvancılık / süt havzası
-    # 2. Meriç-Ergene
-    ("meric_ergene", "celtik",   1, 12000, 9100),   # %76 Yığılma
-    ("meric_ergene", "aycicegi", 1, 16000, 9800),
-    ("meric_ergene", "bugday",   1, 18000, 11200),
-    ("meric_ergene", "kanola",   0,  6000, 3100),
-    ("meric_ergene", "misir",    0,  5000, 2600),
+    ("trakya", "silaj",    0,  7000,  3800),
+    # 17. Meriç Havzası (Edirne, Kırklareli, Tekirdağ — Trakya)
+    ("meric_ergene", "aycicegi", 1, 28000, 18200),  # Trakya ayçiçeği #1
+    ("meric_ergene", "celtik",   1, 14000, 10600),  # İpsala/Meriç %76 Yığılma
+    ("meric_ergene", "bugday",   1, 26000, 16800),
+    ("meric_ergene", "kanola",   1, 10000,  5400),  # Trakya kanola #1
+    ("meric_ergene", "arpa",     0,  9000,  5100),
+    ("meric_ergene", "misir",    0,  6000,  3200),
+    ("meric_ergene", "silaj",    0,  6500,  3600),
     # 3. Kuzey Marmara
     ("kuzey_marmara", "kivi",    1,  4500, 2600),   # Yalova kivi anavatanı #1
     ("kuzey_marmara", "misir",   0, 10000, 6200),
@@ -310,14 +312,13 @@ BASIN_RULES_30 = [
     ("sakarya", "aspir",  1,  9000,  4800),            # Ankara aspir #1 (kuru tarım!)
     ("sakarya", "pancar", 1,  8000,  6800),            # Eskişehir/Polatlı pancar (%85 Yığılma)
     ("sakarya", "yulaf",  0,  8000,  4400),
-    # 19. Tuz Gölü (Aksaray, Cihanbeyli, Kulu)
-    ("tuz_golu", "bugday",   1, 26000, 16800),
-    ("tuz_golu", "arpa",     1, 18000, 11400),
-    ("tuz_golu", "aspir",    1,  8500,  4100),         # Kuraklığa ultra dayanıklı
-    ("tuz_golu", "nohut",    1,  8500,  3800),
-    ("tuz_golu", "mercimek", 0,  6000,  2400),
-    ("tuz_golu", "aycicegi", 0,  6000,  4400),         # %73 Yığılma
-    ("tuz_golu", "pancar",   0,  5000,  5000),         # %100 Dolu
+    # 21. Zap Havzası (Hakkari, Şırnak)
+    ("tuz_golu", "yonca",    1, 14000,  6800),
+    ("tuz_golu", "korunga",  1, 11000,  4600),
+    ("tuz_golu", "fig",      1,  8500,  3400),
+    ("tuz_golu", "ceviz",    0,  4500,  2200),
+    ("tuz_golu", "bugday",   0, 10000,  5400),
+    ("tuz_golu", "arpa",     0,  8500,  4600),
     # 20. Konya Kapalı (Konya, Karaman)
     ("konya_kapali", "bugday",   1, 44000, 28600),     # Konya buğday #1
     ("konya_kapali", "arpa",     1, 26000, 16200),     # Konya arpa #1
