@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 RAW_PROVINCES_PATH = Path(__file__).resolve().parent / "turkiye_provinces_raw.json"
+RAW_COORDS_PATH = Path(__file__).resolve().parent / "turkiye_district_coords.json"
 
 # 30 Tarım Havzası (Tarım ve Orman Bakanlığı Havza Bazlı Destekleme Modeli uyumlu)
 # (id, name, short_name, climate_type, budget_m3, used_m3, avg_altitude, avg_summer_temp, lon, lat, focus, livestock, cash_restricted)
@@ -396,10 +397,34 @@ def _slugify(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
 
 
+def _norm_key(il: str, ilce: str) -> tuple[str, str]:
+    tr = str.maketrans("İIıÇĞÖŞÜçğöşü", "iiicgosucgosu")
+    a = re.sub(r"[^a-z0-9]+", "", il.translate(tr).lower())
+    b = re.sub(r"[^a-z0-9]+", "", ilce.translate(tr).lower())
+    return (a, b)
+
+
+def _load_real_coords() -> dict[tuple[str, str], tuple[float, float]]:
+    if not RAW_COORDS_PATH.exists():
+        return {}
+    rows = json.loads(RAW_COORDS_PATH.read_text(encoding="utf-8-sig"))
+    out: dict[tuple[str, str], tuple[float, float]] = {}
+    for r in rows:
+        try:
+            lat = float(r["lat"])
+            lon = float(r["lon"])
+            if 35.5 <= lat <= 42.3 and 25.5 <= lon <= 45.0:
+                out[_norm_key(r["il"], r["ilce"])] = (round(lat, 5), round(lon, 5))
+        except Exception:
+            continue
+    return out
+
+
 def load_all_districts() -> list[tuple[Any, ...]]:
-    """81 il ve 973 ilçeyi resmi koordinat + 30 havza eşleşmesiyle üretir."""
+    """81 il ve 973 ilçeyi gerçek OSM koordinatları + 30 havza eşleşmesiyle üretir."""
     raw = json.loads(RAW_PROVINCES_PATH.read_text(encoding="utf-8"))
     provinces = raw["data"]
+    real_coords = _load_real_coords()
 
     # Her havzanın birincil ürünlerini hızlı erişim için haritala
     basin_primary: dict[str, list[str]] = {}
@@ -423,8 +448,7 @@ def load_all_districts() -> list[tuple[Any, ...]]:
         default_basin = PROVINCE_TO_BASIN.get(pid, "konya_kapali")
 
         d_list = prov.get("districts", [])
-        n = max(1, len(d_list))
-        for idx, dist in enumerate(d_list):
+        for dist in d_list:
             dname = dist["name"]
             basin_id = DISTRICT_BASIN_OVERRIDES.get((pname, dname), default_basin)
             slug = f"{_slugify(pname)}-{_slugify(dname)}"
@@ -432,14 +456,12 @@ def load_all_districts() -> list[tuple[Any, ...]]:
                 slug = f"{slug}-{dist['id']}"
             seen_ids.add(slug)
 
-            # İl merkezi etrafında deterministik, haritada üst üste binmeyen yumuşak yayılım
-            if idx == 0:
-                d_lat, d_lon = p_lat, p_lon
+            # Gerçek ilçe GPS koordinatı (bulunamazsa il merkezi — asla denize taşmaz)
+            coord = real_coords.get(_norm_key(pname, dname))
+            if coord:
+                d_lat, d_lon = coord
             else:
-                angle = (2.0 * math.pi * idx) / n + (pid * 0.37)
-                radius = 0.08 + 0.16 * ((idx % 4) + 1) / 4.0
-                d_lat = round(p_lat + radius * 0.65 * math.sin(angle), 4)
-                d_lon = round(p_lon + radius * 0.95 * math.cos(angle), 4)
+                d_lat, d_lon = round(p_lat, 5), round(p_lon, 5)
 
             crops = FLAGSHIP_DISTRICT_CROPS.get((pname, dname)) or basin_primary.get(basin_id, ["bugday", "arpa"])[:4]
             districts.append((
