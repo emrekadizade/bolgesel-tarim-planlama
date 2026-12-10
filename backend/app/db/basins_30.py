@@ -132,24 +132,38 @@ PROVINCE_TO_BASIN = {
 
 # Özel ilçe → havza düzeltmeleri (çoklu havza barındıran iller: Antalya, Balıkesir vb.)
 DISTRICT_BASIN_OVERRIDES = {
-    # Balıkesir: Kıyı/Körfez ilçeleri Kaz Dağları Havzası'nda, kalan ilçeler Güney Marmara'da
+    # Balıkesir (3 havza): Kaz Dağları, İç Ege, Güney Marmara
     ("Balıkesir", "Edremit"): "kuzey_ege",
     ("Balıkesir", "Ayvalık"): "kuzey_ege",
     ("Balıkesir", "Burhaniye"): "kuzey_ege",
     ("Balıkesir", "Gömeç"): "kuzey_ege",
     ("Balıkesir", "Havran"): "kuzey_ege",
+    ("Balıkesir", "Dursunbey"): "ic_ege",
+    ("Balıkesir", "Sındırgı"): "ic_ege",
+    ("Balıkesir", "Bigadiç"): "ic_ege",
+    ("Balıkesir", "İvrindi"): "ic_ege",
+    ("Balıkesir", "Kepsut"): "ic_ege",
+    ("Balıkesir", "Savaştepe"): "ic_ege",
     ("Balıkesir", "Bandırma"): "guney_marmara",
     ("Balıkesir", "Gönen"): "guney_marmara",
     ("Balıkesir", "Manyas"): "guney_marmara",
     ("Balıkesir", "Susurluk"): "guney_marmara",
-    # Antalya: Yayla ilçeleri Ege Yayla / Göller Havzası'nda, kıyı ilçeleri Kıyı Akdeniz'de
+    # Antalya (4 havza): Kıyı Akdeniz, Ege Yayla, Göller, Kıyı Ege
+    ("Antalya", "Alanya"): "orta_akdeniz",
+    ("Antalya", "Gazipaşa"): "orta_akdeniz",
+    ("Antalya", "Manavgat"): "orta_akdeniz",
+    ("Antalya", "Serik"): "orta_akdeniz",
+    ("Antalya", "Aksu"): "orta_akdeniz",
+    ("Antalya", "Kumluca"): "orta_akdeniz",
+    ("Antalya", "Finike"): "orta_akdeniz",
+    ("Antalya", "Demre"): "orta_akdeniz",
+    ("Antalya", "Kemer"): "orta_akdeniz",
     ("Antalya", "Elmalı"): "bati_akdeniz",
     ("Antalya", "Korkuteli"): "bati_akdeniz",
     ("Antalya", "Akseki"): "goller_bolgesi",
     ("Antalya", "Gündoğmuş"): "goller_bolgesi",
     ("Antalya", "İbradı"): "goller_bolgesi",
-    ("Antalya", "Gazipaşa"): "orta_akdeniz",
-    ("Antalya", "Alanya"): "orta_akdeniz",
+    ("Antalya", "Kaş"): "buyuk_menderes",
     # Trakya / Meriç geçişleri
     ("Tekirdağ", "Ergene"): "meric_ergene",
     ("Tekirdağ", "Hayrabolu"): "meric_ergene",
