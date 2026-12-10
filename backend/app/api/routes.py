@@ -680,8 +680,8 @@ def dashboard_water_savings(
         total_products = conn.execute("SELECT COUNT(*) FROM products").fetchone()[0]
         total_districts = conn.execute("SELECT COUNT(*) FROM districts").fetchone()[0]
 
-        # Hero canlı sayaçları (Anamur Muz, Anamur Limon, Büyük Menderes Muz)
-        hero_keys = [("orta_akdeniz", "muz"), ("orta_akdeniz", "limon"), ("buyuk_menderes", "muz")]
+        # Hero canlı sayaçları (Kıyı Akdeniz Muz, Kıyı Akdeniz Limon, Doğu Akdeniz Muz)
+        hero_keys = [("orta_akdeniz", "muz"), ("orta_akdeniz", "limon"), ("dogu_akdeniz", "muz")]
         hero_meters = []
         for reg_id, prod_id in hero_keys:
             r_row = conn.execute(
@@ -768,7 +768,7 @@ def run_scenario(scenario_name: str, _user: dict = Depends(require_roles("admin"
             return {
                 "scenario": "drought",
                 "focus_region": "buyuk_menderes",
-                "message": "Kuraklık kısıtı: Büyük Menderes havzası %88 su kullanımına ulaştı → kuru tarım modu.",
+                "message": "Kuraklık kısıtı: Kıyı Ege Havzası %88 su kullanımına ulaştı → kuru tarım modu.",
             }
         if scenario_name == "rush":
             conn.execute(

@@ -315,7 +315,7 @@
     }
     $('#heroMeters').innerHTML = html;
 
-    $('#waterMini').innerHTML = ['konya_kapali', 'tuz_golu', 'gap_harran', 'dogu_karadeniz']
+    $('#waterMini').innerHTML = ['konya_kapali', 'orta_kizilirmak', 'gap_harran', 'dogu_karadeniz']
       .map((id) => app.regions.find((r) => r.id === id))
       .filter(Boolean)
       .map((r) => `<div class="wm-row"><span>${esc(r.short_name)}</span>${bar(r.water_pct, r.water_color, thresholdMark)}<span>${pct(r.water_pct)}</span></div>`)

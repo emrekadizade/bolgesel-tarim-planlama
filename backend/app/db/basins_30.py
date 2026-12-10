@@ -17,9 +17,9 @@ BASINS_30 = [
     ("bati_karadeniz",   "Batı Karadeniz Havzası",     "Batı Karadeniz",  "Ilıman-yağışlı okyanusal",  88e6, 31e6,  240, 25.5, 32.35, 41.45, "Çeltik, fındık, mısır ve buğday",             0, 0),
     ("trakya",           "Kuzey Batı Anadolu Havzası", "K. Batı Anadolu", "Karadeniz-iç geçiş",        68e6, 29e6,  720, 26.5, 32.95, 40.85, "Buğday, arpa, patates, çeltik ve silaj",      0, 0),
     ("dogu_karadeniz",   "Doğu Karadeniz Havzası",     "Doğu Karadeniz",  "Nemli okyanusal",          110e6, 34e6,   95, 25.2, 40.25, 40.95, "Çay, fındık, kivi ve Satsuma mandalina",      0, 0),
-    ("aras",             "Karasu Aras Havzası",        "Karasu Aras",     "Sert karasal",              76e6, 32e6, 1780, 24.5, 41.65, 39.95, "Hayvancılık, kaba yem, patates ve arpa", 1650000, 1),
+    ("aras",             "Karasu Aras Havzası",        "Karasu Aras",     "Sert karasal",              76e6, 32e6, 1780, 24.5, 41.65, 39.95, "Hayvancılık, kaba yem, Iğdır kayısısı ve patates", 1650000, 1),
     ("kuzey_marmara",    "Kuzey Marmara Havzası",      "Kuzey Marmara",   "Ilıman-nemli geçiş",        55e6, 26e6,  110, 27.8, 29.65, 40.85, "Kivi, fındık, mısır, ayçiçeği ve sebze",      0, 0),
-    ("kura",             "Büyük Ağrı Havzası",         "Büyük Ağrı",      "Sert yüksek yayla",         58e6, 20e6, 1850, 22.8, 43.55, 40.15, "Hayvancılık, kaba yem, kayısı ve arpa",  1350000, 1),
+    ("kura",             "Büyük Ağrı Havzası",         "Büyük Ağrı",      "Sert yüksek yayla",         58e6, 20e6, 1850, 22.8, 43.55, 40.15, "Hayvancılık, kaba yem (yonca-korunga) ve arpa", 1350000, 1),
     ("sakarya",          "Söğüt Havzası",              "Söğüt Havzası",   "Yarı kurak karasal geçiş",  84e6, 64e6,  860, 29.2, 30.55, 39.85, "Buğday, arpa, soğan, nohut, aspir ve pancar", 0, 0),
     ("coruh",            "Çoruh Havzası",              "Çoruh Havzası",   "Dağlık karasal geçiş",      46e6, 18e6, 1380, 24.5, 40.55, 40.45, "Yem bitkileri, arpa, elma ve hayvancılık",620000, 0),
     ("yukari_firat",     "Yukarı Fırat Havzası",       "Yukarı Fırat",    "Karasal vadi",              68e6, 33e6, 1150, 28.5, 39.45, 39.25, "Kaba yem, üzüm, kuru fasulye ve kayısı",  840000, 0),
@@ -122,7 +122,7 @@ PROVINCE_TO_BASIN = {
     73: "tuz_golu",        # Şırnak → Zap
     74: "bati_karadeniz",  # Bartın → Batı Karadeniz
     75: "kura",            # Ardahan → Büyük Ağrı
-    76: "kura",            # Iğdır → Büyük Ağrı
+    76: "aras",            # Iğdır → Karasu Aras (Aras vadisi + Iğdır kayısısı)
     77: "kuzey_marmara",   # Yalova → Kuzey Marmara
     78: "trakya",          # Karabük → Kuzey Batı Anadolu
     79: "orta_firat",      # Kilis → Batı GAP
@@ -302,13 +302,13 @@ BASIN_RULES_30 = [
     ("coruh", "korunga", 1,  6500, 3100),
     ("coruh", "elma",    0,  4000, 2100),
     ("coruh", "fig",     0,  5000, 2400),
-    # 18. Sakarya – Eskişehir / Ankara
+    # 8. Söğüt Havzası (Bilecik, Eskişehir)
     ("sakarya", "bugday", 1, 32000, 21000),
     ("sakarya", "arpa",   1, 20000, 12800),
-    ("sakarya", "nohut",  1, 14000,  7800),            # Ankara nohut #1
-    ("sakarya", "sogan",  1, 11000,  8900),            # Polatlı soğan #1 (%81 Yığılma)
-    ("sakarya", "aspir",  1,  9000,  4800),            # Ankara aspir #1 (kuru tarım!)
-    ("sakarya", "pancar", 1,  8000,  6800),            # Eskişehir/Polatlı pancar (%85 Yığılma)
+    ("sakarya", "nohut",  1, 14000,  7800),
+    ("sakarya", "aspir",  1,  9000,  4800),
+    ("sakarya", "pancar", 1,  8000,  6800),            # Eskişehir pancar (%85 Yığılma)
+    ("sakarya", "sogan",  0,  7000,  4800),            # Eskişehir soğan
     ("sakarya", "yulaf",  0,  8000,  4400),
     # 21. Zap Havzası (Hakkari, Şırnak)
     ("tuz_golu", "yonca",    1, 14000,  6800),
@@ -325,6 +325,7 @@ BASIN_RULES_30 = [
     ("konya_kapali", "aspir",    1,  9000,  4200),
     ("konya_kapali", "aycicegi", 1, 14000,  9400),     # Konya ayçiçeği
     ("konya_kapali", "pancar",   1,  6000,  6000),     # Konya pancar #1 (%35 pay, %100 Dolu!)
+    ("konya_kapali", "sogan",    1, 11000,  8900),     # Ankara/Polatlı soğan #1 (%81 Yığılma)
     ("konya_kapali", "cilek",    0,  5500,  3200),     # Konya/Hüyük çilek #3 (51 bin ton, su kısıtlı ikincil)
     ("konya_kapali", "kiraz",    0,  6500,  3900),     # Akşehir kirazı
     ("konya_kapali", "nohut",    0, 10000,  4200),
@@ -340,13 +341,16 @@ BASIN_RULES_30 = [
     ("orta_kizilirmak", "bugday",   1, 26000, 16400),
     ("orta_kizilirmak", "aspir",    0,  7000,  3300),
     ("orta_kizilirmak", "uzum",     0,  7500,  4200),  # Kapadokya
-    # 22. Yukarı Kızılırmak – Sivas
+    # 13. Erciyes Havzası (Kayseri, Sivas)
     ("yukari_kizilirmak", "bugday",  1, 22000, 13400),
     ("yukari_kizilirmak", "arpa",    1, 16000,  9400),
+    ("yukari_kizilirmak", "patates", 1, 11000,  7600), # Kayseri/Develi & Sivas patates
     ("yukari_kizilirmak", "yulaf",   1,  8500,  4600),
     ("yukari_kizilirmak", "yonca",   1, 11000,  5800),
     ("yukari_kizilirmak", "korunga", 1,  9000,  4200),
-    ("yukari_kizilirmak", "patates", 0,  6500,  3600),
+    ("yukari_kizilirmak", "elma",    0,  6500,  3800), # Kayseri/Yahyalı elması
+    ("yukari_kizilirmak", "fasulye", 0,  6000,  3400), # Kayseri/Develi kuru fasulye
+    ("yukari_kizilirmak", "pancar",  0,  5500,  4100), # Kayseri/Sivas pancar
     # 23. Yukarı Fırat (Erzincan, Elazığ, Bingöl, Tunceli)
     ("yukari_firat", "yonca",   1, 12000, 6200),
     ("yukari_firat", "korunga", 1,  9000, 4100),
