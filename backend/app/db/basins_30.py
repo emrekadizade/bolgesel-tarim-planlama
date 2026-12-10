@@ -7,6 +7,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from app.db.official_gazette_2009 import resolve_official_basin
+
 RAW_PROVINCES_PATH = Path(__file__).resolve().parent / "turkiye_provinces_raw.json"
 RAW_COORDS_PATH = Path(__file__).resolve().parent / "turkiye_district_coords.json"
 
@@ -636,7 +638,12 @@ def load_all_districts() -> list[tuple[Any, ...]]:
         d_list = prov.get("districts", [])
         for dist in d_list:
             dname = dist["name"]
-            basin_id = DISTRICT_BASIN_OVERRIDES.get((pname, dname), default_basin)
+            # 2009/15173 Resmî Gazete (30 Türkiye Tarım Havzası) birebir resmi ilçe eşleşmesi
+            basin_id = (
+                resolve_official_basin(pname, dname)
+                or DISTRICT_BASIN_OVERRIDES.get((pname, dname))
+                or default_basin
+            )
             slug = f"{_slugify(pname)}-{_slugify(dname)}"
             if slug in seen_ids:
                 slug = f"{slug}-{dist['id']}"
