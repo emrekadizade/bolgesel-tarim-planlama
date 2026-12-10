@@ -50,6 +50,9 @@ FAMILY_LABELS = {
     "amaryllidaceae": "Nergisgiller (Soğan)",
     "brassicaceae": "Turpgiller (Kanola)",
     "cucurbitaceae": "Kabakgiller",
+    "juglandaceae": "Cevizgiller",
+    "lythraceae": "Kınagiller (Nar)",
+    "papaveraceae": "Gelincikgiller (Haşhaş)",
 }
 
 NITROGEN_FIXING_FAMILIES = {"fabaceae"}

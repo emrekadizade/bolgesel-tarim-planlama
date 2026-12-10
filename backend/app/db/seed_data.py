@@ -55,6 +55,19 @@ SEED_PRODUCTS = [
     ("elma",       "Elma",                  "🍎", "meyve",    "bahce", "rosaceae",       520, 0, -25, 34,  3400,  19.0,   31000,  1250, "Kasım–Mart (dikim)", "Eylül–Ekim"),
     ("kanola",     "Kanola (Kolza)",        "🌼", "endustri", "tarla", "brassicaceae",   180, 1, -15, 33,   340,  27.0,    3900,  1200, "Eylül–Ekim",         "Haziran"),
     ("karpuz",     "Karpuz",                "🍉", "meyve",    "tarla", "cucurbitaceae",  480, 0,  14, 40,  5500,   9.5,   26000,   950, "Mart–Mayıs",         "Haziran–Ağustos"),
+    # TÜİK & Bakanlık 21 Stratejik Ürün + Bölgesel Lider Ürünler
+    ("soya",       "Soya Fasulyesi",        "🫘", "endustri", "tarla", "fabaceae",       520, 0,  12, 38,   410,  28.0,    5600,  1650, "Nisan–Haziran",      "Eylül–Ekim"),
+    ("fasulye",    "Kuru Fasulye",          "🫘", "tarla",    "tarla", "fabaceae",       380, 0,   8, 35,   260,  62.0,    7200,  1350, "Mayıs",              "Eylül"),
+    ("aspir",      "Aspir",                 "🌼", "endustri", "tarla", "asteraceae",     130, 1, -15, 37,   190,  26.0,    2400,  1400, "Mart–Nisan",         "Temmuz–Ağustos"),
+    ("yulaf",      "Yulaf",                 "🌾", "tarla",    "tarla", "poaceae",        130, 1, -20, 35,   310,  11.0,    1950,   900, "Ekim / Mart",        "Haziran–Temmuz"),
+    ("salatalik",  "Salatalık (Sera)",      "🥒", "sebze",    "sera",  "cucurbitaceae",  560, 0,  12, 34, 10500,  16.5,   98000,  1350, "Eylül / Şubat",      "Kasım–Haziran"),
+    ("kiraz",      "Kiraz",                 "🍒", "meyve",    "bahce", "rosaceae",       460, 0, -20, 35,  1150,  68.0,   32000,  1500, "Kasım–Mart (dikim)", "Mayıs–Temmuz"),
+    ("armut",      "Armut",                 "🍐", "meyve",    "bahce", "rosaceae",       500, 0, -20, 35,  2600,  26.0,   30000,  1300, "Kasım–Mart (dikim)", "Ağustos–Ekim"),
+    ("gul",        "Yağlık Gül",            "🌹", "endustri", "bahce", "rosaceae",       340, 1, -18, 35,   480,  95.0,   21000,  1750, "Kasım–Mart (dikim)", "Mayıs–Haziran"),
+    ("ceviz",      "Ceviz",                 "🌰", "meyve",    "bahce", "juglandaceae",   520, 0, -20, 38,   340, 175.0,   24000,  1500, "Kasım–Mart (dikim)", "Eylül–Ekim"),
+    ("tutun",      "Tütün",                 "🍂", "endustri", "tarla", "solanaceae",     240, 1,   8, 38,   125, 195.0,   12500,  1100, "Nisan–Mayıs",        "Temmuz–Eylül"),
+    ("hashas",     "Haşhaş (Kontrollü)",    "🌺", "endustri", "tarla", "papaveraceae",   160, 1, -15, 35,    95, 165.0,    6800,  1450, "Ekim / Mart",        "Temmuz"),
+    ("nar",        "Nar",                   "🍎", "meyve",    "bahce", "lythraceae",     440, 1, -10, 40,  2400,  24.0,   25000,  1350, "Şubat–Mart (dikim)", "Eylül–Kasım"),
 ]
 
 SEED_RULES = BASIN_RULES_30

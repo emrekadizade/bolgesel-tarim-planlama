@@ -16,24 +16,24 @@ BASINS_30 = [
     ("trakya",          "Trakya Havzası",                       "Trakya",          "Geçiş (ılıman-karasal)",   62e6, 33e6,  140, 28.5, 27.35, 41.55, "Ayçiçeği, buğday ve kanola",                0, 0),
     ("meric_ergene",    "Meriç – Ergene Havzası",               "Meriç-Ergene",    "Geçiş (ılıman-sulak)",     58e6, 36e6,   90, 29.0, 26.55, 41.20, "Çeltik, ayçiçeği ve buğday",                0, 0),
     ("kuzey_marmara",   "Kuzey Marmara Havzası",                "K. Marmara",      "Ilıman-nemli geçiş",       55e6, 26e6,  110, 27.8, 29.95, 40.78, "Mısır, fındık, sebze ve ayçiçeği",          0, 0),
-    ("guney_marmara",   "Güney Marmara Havzası",                "G. Marmara",      "Akdeniz-Marmara geçiş",    78e6, 46e6,  160, 29.2, 28.55, 40.15, "Zeytin, şeftali, soğan ve domates",         0, 0),
-    ("kuzey_ege",       "Kuzey Ege Havzası",                    "Kuzey Ege",       "Akdeniz (ılıman kıyı)",    54e6, 34e6,  150, 30.5, 27.05, 39.25, "Zeytin, üzüm, domates ve pamuk",            0, 0),
-    ("kucuk_menderes",  "Gediz – Küçük Menderes Havzası",       "Gediz-K.Menderes","Akdeniz (ılıman)",         72e6, 51e6,  140, 31.5, 27.85, 38.42, "Üzüm, patates, mandalina ve zeytin",        0, 0),
-    ("buyuk_menderes",  "Büyük Menderes Havzası",               "B. Menderes",     "Akdeniz (sıcak vadi)",     82e6, 58e6,  180, 32.0, 28.35, 37.82, "İncir, zeytin, pamuk ve narenciye",         0, 0),
-    ("ic_ege",          "İç Ege – Afyon / Kütahya Havzası",     "İç Ege",          "Karasal geçiş",            56e6, 39e6, 1020, 28.2, 30.15, 38.75, "Buğday, arpa, şeker pancarı ve patates",    0, 0),
-    ("bati_akdeniz",    "Batı Akdeniz – Antalya Havzası",       "Batı Akdeniz",    "Akdeniz (sıcak kıyı)",     76e6, 48e6,   65, 32.8, 30.72, 36.88, "Örtüaltı domates-biber, portakal ve avokado", 0, 0),
-    ("goller_bolgesi",  "Göller Bölgesi Havzası",               "Göller Bölgesi",  "Akdeniz-karasal geçiş",    48e6, 33e6,  990, 28.8, 30.45, 37.72, "Elma, hububat, şeker pancarı ve yem",       0, 0),
-    ("orta_akdeniz",    "Orta Akdeniz – Anamur / Mersin Havzası","Anamur-Mersin",  "Akdeniz (sıcak-nemli kıyı)",64e6,40.5e6,  45, 32.5, 33.45, 36.45, "Muz, limon, narenciye, çilek ve avokado",   0, 0),
-    ("dogu_akdeniz",    "Doğu Akdeniz – Çukurova Havzası",      "Çukurova",        "Akdeniz (sıcak ova)",      96e6, 65e6,   40, 33.2, 35.45, 37.00, "Narenciye, pamuk, yer fıstığı ve karpuz",   0, 0),
+    ("guney_marmara",   "Güney Marmara Havzası",                "G. Marmara",      "Akdeniz-Marmara geçiş",    78e6, 46e6,  160, 29.2, 28.55, 40.15, "Şeftali, armut, zeytin, domates ve soğan",  0, 0),
+    ("kuzey_ege",       "Kuzey Ege Havzası",                    "Kuzey Ege",       "Akdeniz (ılıman kıyı)",    54e6, 34e6,  150, 30.5, 27.05, 39.25, "Zeytin, domates, elma, şeftali ve pamuk",   0, 0),
+    ("kucuk_menderes",  "Gediz – Küçük Menderes Havzası",       "Gediz-K.Menderes","Akdeniz (ılıman)",         72e6, 51e6,  140, 31.5, 27.85, 38.42, "Üzüm, zeytin, kiraz, tütün ve patates",     0, 0),
+    ("buyuk_menderes",  "Büyük Menderes Havzası",               "B. Menderes",     "Akdeniz (sıcak vadi)",     82e6, 58e6,  180, 32.0, 28.35, 37.82, "İncir, zeytin, pamuk, tütün ve narenciye",  0, 0),
+    ("ic_ege",          "İç Ege – Afyon / Kütahya Havzası",     "İç Ege",          "Karasal geçiş",            56e6, 39e6, 1020, 28.2, 30.15, 38.75, "Haşhaş, patates, buğday, arpa ve kiraz",    0, 0),
+    ("bati_akdeniz",    "Batı Akdeniz – Antalya Havzası",       "Batı Akdeniz",    "Akdeniz (sıcak kıyı)",     76e6, 48e6,   65, 32.8, 30.72, 36.88, "Sera domates-salatalık-biber, portakal ve nar", 0, 0),
+    ("goller_bolgesi",  "Göller Bölgesi Havzası",               "Göller Bölgesi",  "Akdeniz-karasal geçiş",    48e6, 33e6,  990, 28.8, 30.45, 37.72, "Elma, yağlık gül, kiraz ve hububat",        0, 0),
+    ("orta_akdeniz",    "Orta Akdeniz – Anamur / Mersin Havzası","Anamur-Mersin",  "Akdeniz (sıcak-nemli kıyı)",64e6,40.5e6,  45, 32.5, 33.45, 36.45, "Limon, muz, narenciye, çilek, avokado ve kayısı", 0, 0),
+    ("dogu_akdeniz",    "Doğu Akdeniz – Çukurova Havzası",      "Çukurova",        "Akdeniz (sıcak ova)",      96e6, 65e6,   40, 33.2, 35.45, 37.00, "Narenciye, mısır, pamuk, buğday, soya ve karpuz", 0, 0),
     ("bati_karadeniz",  "Batı Karadeniz Havzası",               "B. Karadeniz",    "Ilıman-yağışlı okyanusal", 88e6, 31e6,  240, 25.5, 32.45, 41.35, "Fındık, mısır, çeltik ve buğday",           0, 0),
     ("orta_karadeniz",  "Orta Karadeniz – Bafra / Ordu Havzası","O. Karadeniz",    "Ilıman-yağışlı kıyı",      92e6, 35e6,  110, 26.2, 36.55, 41.18, "Fındık, çeltik, mısır ve sebze",            0, 0),
     ("yesilirmak",      "Yeşilırmak – Amasya / Tokat Havzası",  "Yeşilırmak",      "Karadeniz-iç geçiş",       68e6, 38e6,  520, 27.5, 36.15, 40.45, "Elma, kuru soğan, şeker pancarı ve buğday", 0, 0),
     ("dogu_karadeniz",  "Doğu Karadeniz Sahil Havzası",         "D. Karadeniz",    "Nemli okyanusal",         110e6, 34e6,   95, 25.2, 40.25, 40.95, "Çay, fındık, kivi ve Satsuma mandalina",    0, 0),
     ("coruh",           "Çoruh – Gümüşhane / Bayburt Havzası",  "Çoruh",           "Dağlık karasal geçiş",     46e6, 18e6, 1380, 24.5, 40.55, 40.45, "Yem bitkileri, arpa, elma ve hayvancılık",  620000, 0),
-    ("sakarya",         "Sakarya – Eskişehir / Ankara Havzası", "Sakarya-Ankara",  "Yarı kurak karasal",       84e6, 64e6,  860, 29.2, 31.85, 39.75, "Buğday, arpa, kuru soğan ve şeker pancarı", 0, 0),
-    ("tuz_golu",        "Tuz Gölü – Aksaray Havzası",           "Tuz Gölü",        "Kurak-yarı kurak",         58e6, 48.5e6, 980, 30.2, 33.75, 38.65, "Buğday, arpa, ayçiçeği ve kuru tarım",      0, 0),
-    ("konya_kapali",    "Konya Kapalı Havzası",                 "Konya Kapalı",    "Yarı kurak karasal",      115e6, 96.5e6,1020, 29.8, 32.85, 37.85, "Hububat, baklagil, elma ve kuru tarım",     0, 0),
-    ("orta_kizilirmak", "Orta Kızılırmak – Nevşehir / Niğde",   "O. Kızılırmak",   "Yarı kurak karasal",       74e6, 56e6, 1180, 28.8, 34.85, 38.65, "Patates, kuru soğan, elma ve nohut",        0, 0),
+    ("sakarya",         "Sakarya – Eskişehir / Ankara Havzası", "Sakarya-Ankara",  "Yarı kurak karasal",       84e6, 64e6,  860, 29.2, 31.85, 39.75, "Buğday, arpa, soğan, nohut ve aspir",       0, 0),
+    ("tuz_golu",        "Tuz Gölü – Aksaray Havzası",           "Tuz Gölü",        "Kurak-yarı kurak",         58e6, 48.5e6, 980, 30.2, 33.75, 38.65, "Buğday, arpa, aspir, ayçiçeği ve kuru tarım", 0, 0),
+    ("konya_kapali",    "Konya Kapalı Havzası",                 "Konya Kapalı",    "Yarı kurak karasal",      115e6, 96.5e6,1020, 29.8, 32.85, 37.85, "Buğday, arpa, pancar, mısır ve kuru fasulye", 0, 0),
+    ("orta_kizilirmak", "Orta Kızılırmak – Kayseri / Niğde",    "O. Kızılırmak",   "Yarı kurak karasal",       74e6, 56e6, 1180, 28.8, 34.85, 38.65, "Patates, kuru fasulye, elma, nohut ve mercimek", 0, 0),
     ("yukari_kizilirmak","Yukarı Kızılırmak – Sivas Havzası",   "Y. Kızılırmak",   "Sert karasal",             62e6, 31e6, 1320, 25.8, 37.05, 39.72, "Buğday, arpa, patates ve kaba yem",         980000, 0),
     ("yukari_firat",    "Yukarı Fırat – Erzincan / Elazığ",     "Yukarı Fırat",    "Karasal vadi",             68e6, 33e6, 1150, 28.5, 39.45, 39.15, "Üzüm, kayısı, buğday ve kaba yem",          840000, 0),
     ("malatya_adiyaman","Malatya – Adıyaman Havzası",           "Malatya-Adıyaman","Karasal-Akdeniz geçiş",    66e6, 41e6,  890, 30.5, 38.30, 38.10, "Kayısı, Antep fıstığı, üzüm ve badem",      0, 0),
@@ -166,92 +166,116 @@ BASIN_RULES_30 = [
     ("kuzey_marmara", "aycicegi",0,  8000, 4600),
     ("kuzey_marmara", "domates", 0,  5000, 2900),
     ("kuzey_marmara", "kivi",    1,  4500, 2600),   # Yalova kivi anavatanı
-    # 4. Güney Marmara
-    ("guney_marmara", "zeytin",  1, 18000, 11200),  # Gemlik
-    ("guney_marmara", "seftali", 1, 11000,  7200),  # Bursa
+    # 4. Güney Marmara (Bursa, Bilecik, Balıkesir kuzeyi)
+    ("guney_marmara", "seftali", 1, 13000,  8400),  # Bursa şeftali #1
+    ("guney_marmara", "armut",   1, 10000,  6200),  # Bursa armut #1
+    ("guney_marmara", "zeytin",  1, 18000, 11200),  # Gemlik zeytin
+    ("guney_marmara", "domates", 1, 11000,  7100),  # Salçalık Bursa/Karacabey
     ("guney_marmara", "sogan",   1,  7500,  5600),  # Karacabey %75 Yığılma
-    ("guney_marmara", "domates", 1,  9000,  5800),  # Salçalık Bursa/Karacabey
+    ("guney_marmara", "ceviz",   0,  5000,  2800),
     ("guney_marmara", "bugday",  0, 14000,  8400),
     ("guney_marmara", "celtik",  0,  5500,  3600),  # Gönen/Manyas
-    # 5. Kuzey Ege
+    # 5. Kuzey Ege (Balıkesir, Çanakkale)
     ("kuzey_ege", "zeytin",  1, 22000, 13400),      # Edremit/Ayvalık
+    ("kuzey_ege", "domates", 1, 10500,  6400),      # Çanakkale domatesi
     ("kuzey_ege", "elma",    1,  7000,  4100),      # Bayramiç/Çanakkale
-    ("kuzey_ege", "domates", 1,  8500,  5200),
     ("kuzey_ege", "seftali", 0,  5500,  3100),
+    ("kuzey_ege", "kanola",  0,  6000,  3200),
+    ("kuzey_ege", "yulaf",   0,  6500,  3400),
     ("kuzey_ege", "pamuk",   0,  6000,  4600),      # %77 Yığılma
-    # 6. Gediz – Küçük Menderes
-    ("kucuk_menderes", "uzum",      1, 24000, 15200),  # Manisa çekirdeksiz üzüm
+    # 6. Gediz – Küçük Menderes (İzmir, Manisa)
+    ("kucuk_menderes", "uzum",      1, 26000, 16500),  # Manisa çekirdeksiz üzüm #1
+    ("kucuk_menderes", "zeytin",    1, 20000, 12100),  # İzmir/Manisa
+    ("kucuk_menderes", "kiraz",     1,  9000,  5600),  # İzmir Kemalpaşa / Manisa #1
+    ("kucuk_menderes", "tutun",     1, 10000,  5800),  # Manisa tütün #1
     ("kucuk_menderes", "patates",   1,  9500,  7400),  # Ödemiş patatesi %78 Yığılma
-    ("kucuk_menderes", "zeytin",    1, 18000, 10800),
     ("kucuk_menderes", "mandalina", 1,  8000,  4600),  # Seferihisar/Gümüldür
     ("kucuk_menderes", "pamuk",     0,  8000,  6200),  # %78 Yığılma
     ("kucuk_menderes", "domates",   0,  7000,  4100),
-    # 7. Büyük Menderes
-    ("buyuk_menderes", "incir",     1, 18000, 10600),  # Aydın incir anavatanı
-    ("buyuk_menderes", "zeytin",    1, 22000, 13200),
+    # 7. Büyük Menderes (Aydın, Denizli, Muğla)
+    ("buyuk_menderes", "incir",     1, 18000, 10600),  # Aydın incir #1
+    ("buyuk_menderes", "zeytin",    1, 24000, 14600),  # Aydın zeytin #1
     ("buyuk_menderes", "pamuk",     1, 14000, 11800),  # Söke ovası %84 Yığılma
+    ("buyuk_menderes", "tutun",     1,  8500,  4800),  # Denizli/Aydın
+    ("buyuk_menderes", "nar",       1,  7500,  4300),  # Muğla/Denizli
+    ("buyuk_menderes", "ceviz",     0,  5500,  3100),  # Denizli
     ("buyuk_menderes", "mandalina", 0,  6500,  3600),  # Bodrum/Muğla
     ("buyuk_menderes", "portakal",  0,  6000,  3400),  # Köyceğiz/Ortaca
     ("buyuk_menderes", "muz",       0,  2200,  2050),  # %93 Yığılma (ikincil)
     ("buyuk_menderes", "avokado",   0,  2000,   900),
-    # 8. İç Ege
+    # 8. İç Ege (Afyonkarahisar, Kütahya, Uşak)
+    ("ic_ege", "hashas",  1,  9000,  5200),            # Afyon haşhaş #1
+    ("ic_ege", "patates", 1, 11000,  7100),            # Afyon/Sandıklı patates
     ("ic_ege", "bugday",  1, 22000, 13800),
     ("ic_ege", "arpa",    1, 16000,  9800),
-    ("ic_ege", "patates", 1,  9000,  5800),            # Afyon/Sandıklı
+    ("ic_ege", "kiraz",   1,  6500,  3800),            # Afyon Sultandağı
+    ("ic_ege", "tutun",   0,  6000,  3300),            # Uşak
     ("ic_ege", "pancar",  0,  7000,  5800),            # %83 Yığılma
     ("ic_ege", "nohut",   0,  6500,  3200),
     # 9. Batı Akdeniz – Antalya
-    ("bati_akdeniz", "domates",  1, 16000, 12800),     # Kumluca/Serik %80 Yığılma
-    ("bati_akdeniz", "biber",    1, 10000,  5900),
-    ("bati_akdeniz", "portakal", 1, 15000,  9200),     # Finike portakalı
-    ("bati_akdeniz", "avokado",  1,  4500,  3600),     # %80 Yığılma
-    ("bati_akdeniz", "mandalina",0,  8000,  4400),
-    ("bati_akdeniz", "cilek",    0,  4500,  2100),
-    # 10. Göller Bölgesi
-    ("goller_bolgesi", "elma",   1, 16000, 10400),     # Isparta/Eğirdir elması
+    ("bati_akdeniz", "domates",   1, 18000, 14400),    # Antalya sera domates #1 (%80 Yığılma)
+    ("bati_akdeniz", "salatalik", 1, 12000,  7800),    # Antalya sera salatalık #1
+    ("bati_akdeniz", "biber",     1, 11000,  6400),    # Antalya sera biber #1
+    ("bati_akdeniz", "portakal",  1, 16000,  9800),    # Finike portakalı
+    ("bati_akdeniz", "nar",       1,  9000,  5400),    # Antalya nar #1
+    ("bati_akdeniz", "avokado",   1,  4500,  3600),    # %80 Yığılma
+    ("bati_akdeniz", "mandalina", 0,  8000,  4400),
+    ("bati_akdeniz", "cilek",     0,  4500,  2100),
+    # 10. Göller Bölgesi (Isparta, Burdur)
+    ("goller_bolgesi", "elma",   1, 18000, 11600),     # Isparta elma #1
+    ("goller_bolgesi", "gul",    1,  6500,  3900),     # Isparta yağlık gül #1
+    ("goller_bolgesi", "kiraz",  1,  7000,  4100),     # Uluborlu/Isparta
     ("goller_bolgesi", "bugday", 1, 14000,  8200),
     ("goller_bolgesi", "arpa",   1, 11000,  6400),
     ("goller_bolgesi", "yonca",  0,  7000,  3900),
     ("goller_bolgesi", "pancar", 0,  5000,  3900),     # %78 Yığılma
     # 11. Orta Akdeniz – Anamur / Mersin
-    ("orta_akdeniz", "muz",        1, 12000,  8200),   # Anamur anavatan
-    ("orta_akdeniz", "limon",      1, 15000, 11400),   # Erdemli/Mersin %76 Yığılma
+    ("orta_akdeniz", "limon",      1, 18000, 13700),   # Mersin limon #1 (%76 Yığılma)
+    ("orta_akdeniz", "muz",        1, 12000,  8200),   # Anamur muz #1
+    ("orta_akdeniz", "cilek",      1,  7000,  2600),   # Silifke/Anamur çilek #1 (%37 Dengeli)
+    ("orta_akdeniz", "portakal",   1, 14000,  8400),
+    ("orta_akdeniz", "mandalina",  1, 13000,  7200),
     ("orta_akdeniz", "domates",    1,  9000,  7100),   # %79 Yığılma
     ("orta_akdeniz", "avokado",    1,  3000,  2850),   # %95 Kritik yığılma
-    ("orta_akdeniz", "cilek",      1,  5000,  1900),   # Anamur/Silifke %38 Dengeli
-    ("orta_akdeniz", "portakal",   1, 12000,  7200),
-    ("orta_akdeniz", "mandalina",  1, 11000,  6100),
-    ("orta_akdeniz", "yerfistigi", 1,  6500,  3800),
+    ("orta_akdeniz", "kayisi",     1,  8000,  4800),   # Mut kayısısı (Mersin #2!)
+    ("orta_akdeniz", "nar",        0,  6000,  3300),
     ("orta_akdeniz", "biber",      0,  5500,  3100),
-    # 12. Doğu Akdeniz – Çukurova
-    ("dogu_akdeniz", "portakal",   1, 20000, 12400),
-    ("dogu_akdeniz", "mandalina",  1, 18000, 11200),
+    ("orta_akdeniz", "yerfistigi", 0,  5000,  2900),
+    # 12. Doğu Akdeniz – Çukurova (Adana, Osmaniye, Hatay, Kahramanmaraş)
+    ("dogu_akdeniz", "misir",      1, 28000, 19200),   # Adana dane mısır
+    ("dogu_akdeniz", "portakal",   1, 24000, 14800),   # Adana/Hatay narenciye #1
+    ("dogu_akdeniz", "mandalina",  1, 22000, 13600),
+    ("dogu_akdeniz", "pamuk",      1, 22000, 15200),   # Adana/Hatay pamuk
+    ("dogu_akdeniz", "bugday",     1, 26000, 16400),   # Çukurova buğday
+    ("dogu_akdeniz", "soya",       1, 14000,  8400),   # Adana soya #1 (%60+ Türkiye payı!)
+    ("dogu_akdeniz", "karpuz",     1, 14000,  9100),   # Adana karpuzu #1
     ("dogu_akdeniz", "limon",      1, 14000, 10800),   # %77 Yığılma
-    ("dogu_akdeniz", "pamuk",      1, 18000, 12600),
-    ("dogu_akdeniz", "yerfistigi", 1, 11000,  6800),   # Osmaniye/Adana
-    ("dogu_akdeniz", "karpuz",     1, 12000,  7800),   # Adana karpuzu
-    ("dogu_akdeniz", "misir",      0, 15000, 11200),   # %75 Yığılma
-    ("dogu_akdeniz", "zeytin",     0, 10000,  5800),   # Hatay
+    ("dogu_akdeniz", "yerfistigi", 1,  9000,  5400),   # Osmaniye/Adana
+    ("dogu_akdeniz", "zeytin",     0, 12000,  6800),   # Hatay
+    ("dogu_akdeniz", "ceviz",      0,  6500,  3600),   # Kahramanmaraş
+    ("dogu_akdeniz", "nar",        0,  6000,  3400),   # Adana/Hatay
     # 13. Batı Karadeniz
     ("bati_karadeniz", "findik", 1, 22000, 14800),     # Düzce/Akçakoca
     ("bati_karadeniz", "celtik", 1,  6500,  4100),     # Tosya/Boyabat
     ("bati_karadeniz", "misir",  0,  8000,  4600),
     ("bati_karadeniz", "bugday", 0, 10000,  5800),
     ("bati_karadeniz", "patates",0,  4500,  2400),     # Bolu patatesi
-    # 14. Orta Karadeniz
-    ("orta_karadeniz", "findik", 1, 28000, 21200),     # Ordu/Çarşamba %76 Yığılma
-    ("orta_karadeniz", "celtik", 1,  8500,  6100),     # Bafra/Terme %72 Yığılma
-    ("orta_karadeniz", "misir",  0,  9000,  5200),
+    # 14. Orta Karadeniz (Samsun, Ordu)
+    ("orta_karadeniz", "findik", 1, 30000, 22800),     # Samsun/Ordu fındık #1 (%76 Yığılma)
+    ("orta_karadeniz", "celtik", 1,  9500,  6800),     # Bafra/Terme %72 Yığılma
+    ("orta_karadeniz", "misir",  1,  9000,  5200),
+    ("orta_karadeniz", "tutun",  0,  5000,  2800),     # Bafra tütünü
     ("orta_karadeniz", "kivi",   0,  3500,  1500),
     ("orta_karadeniz", "sogan",  0,  4000,  2200),
-    # 15. Yeşilırmak
+    # 15. Yeşilırmak (Amasya, Tokat, Çorum)
     ("yesilirmak", "elma",   1, 11000, 6800),          # Amasya elması
     ("yesilirmak", "sogan",  1,  9000, 7100),          # Amasya soğanı %79 Yığılma
     ("yesilirmak", "bugday", 1, 18000, 11200),
+    ("yesilirmak", "ceviz",  0,  5500, 3100),          # Çorum/Tokat
     ("yesilirmak", "pancar", 0,  6500, 4800),          # %74 Yığılma
     ("yesilirmak", "domates",0,  6000, 3500),          # Tokat domatesi
     # 16. Doğu Karadeniz
-    ("dogu_karadeniz", "cay",       1, 24000, 16200),  # Rize/Trabzon/Artvin
+    ("dogu_karadeniz", "cay",       1, 24000, 16200),  # Rize/Trabzon/Artvin #1
     ("dogu_karadeniz", "findik",    1, 26000, 19800),  # Giresun/Trabzon %76 Yığılma
     ("dogu_karadeniz", "kivi",      1,  4500,  1900),
     ("dogu_karadeniz", "mandalina", 0,  3500,  1700),  # Satsuma
@@ -265,46 +289,58 @@ BASIN_RULES_30 = [
     # 18. Sakarya – Eskişehir / Ankara
     ("sakarya", "bugday", 1, 32000, 21000),
     ("sakarya", "arpa",   1, 20000, 12800),
-    ("sakarya", "sogan",  1, 10000,  8100),            # Polatlı %81 Yığılma
+    ("sakarya", "nohut",  1, 14000,  7800),            # Ankara nohut #1
+    ("sakarya", "sogan",  1, 11000,  8900),            # Polatlı soğan #1 (%81 Yığılma)
+    ("sakarya", "aspir",  1,  9000,  4800),            # Ankara aspir #1 (kuru tarım!)
+    ("sakarya", "yulaf",  0,  8000,  4400),
     ("sakarya", "pancar", 0,  8000,  6800),            # %85 Yığılma
-    ("sakarya", "nohut",  0,  9000,  4600),
-    # 19. Tuz Gölü
+    # 19. Tuz Gölü (Aksaray, Cihanbeyli, Kulu)
     ("tuz_golu", "bugday",   1, 26000, 16800),
     ("tuz_golu", "arpa",     1, 18000, 11400),
+    ("tuz_golu", "aspir",    1,  8500,  4100),         # Kuraklığa ultra dayanıklı
     ("tuz_golu", "nohut",    1,  8500,  3800),
     ("tuz_golu", "mercimek", 0,  6000,  2400),
     ("tuz_golu", "aycicegi", 0,  6000,  4400),         # %73 Yığılma
     ("tuz_golu", "pancar",   0,  5000,  5000),         # %100 Dolu
-    # 20. Konya Kapalı
-    ("konya_kapali", "bugday",   1, 42000, 27500),
-    ("konya_kapali", "arpa",     1, 24000, 15000),
+    # 20. Konya Kapalı (Konya, Karaman)
+    ("konya_kapali", "bugday",   1, 44000, 28600),     # Konya buğday #1
+    ("konya_kapali", "arpa",     1, 26000, 16200),     # Konya arpa #1
+    ("konya_kapali", "fasulye",  1, 12000,  7200),     # Konya kuru fasulye #1
     ("konya_kapali", "elma",     1, 11000,  6800),     # Karaman/Ereğli elması
-    ("konya_kapali", "nohut",    1, 10000,  4200),
-    ("konya_kapali", "mercimek", 0,  7000,  2800),
-    ("konya_kapali", "misir",    0,  6500,  5200),     # %80 Yığılma
+    ("konya_kapali", "aspir",    1,  9000,  4200),
+    ("konya_kapali", "aycicegi", 1, 14000,  9400),     # Konya ayçiçeği
+    ("konya_kapali", "kiraz",    0,  6500,  3900),     # Akşehir kirazı
+    ("konya_kapali", "nohut",    0, 10000,  4200),
+    ("konya_kapali", "misir",    0,  6500,  5200),     # %80 Yığılma (su kısıtı!)
     ("konya_kapali", "pancar",   0,  6000,  6000),     # %100 Dolu
-    # 21. Orta Kızılırmak
-    ("orta_kizilirmak", "patates", 1, 15000, 12100),   # Niğde/Nevşehir %81 Yığılma
-    ("orta_kizilirmak", "elma",    1, 11000,  6600),   # Niğde elması
-    ("orta_kizilirmak", "nohut",   1, 12000,  6200),   # Yozgat/Kırşehir
-    ("orta_kizilirmak", "bugday",  1, 26000, 16400),
-    ("orta_kizilirmak", "arpa",    0, 14000,  8400),
-    ("orta_kizilirmak", "uzum",    0,  7500,  4200),   # Kapadokya bağları
+    # 21. Orta Kızılırmak (Kayseri, Niğde, Nevşehir, Yozgat, Kırşehir)
+    ("orta_kizilirmak", "patates",  1, 16000, 12900),  # Kayseri/Niğde/Nevşehir #1 (%81 Yığılma)
+    ("orta_kizilirmak", "fasulye",  1, 10000,  5800),  # Niğde/Nevşehir kuru fasulye
+    ("orta_kizilirmak", "nohut",    1, 14000,  7600),  # Yozgat/Kırşehir nohut
+    ("orta_kizilirmak", "mercimek", 1, 12000,  6600),  # Yozgat yeşil mercimek #1
+    ("orta_kizilirmak", "elma",     1, 11000,  6600),  # Niğde elması
+    ("orta_kizilirmak", "bugday",   1, 26000, 16400),
+    ("orta_kizilirmak", "aspir",    0,  7000,  3300),
+    ("orta_kizilirmak", "ceviz",    0,  5500,  3100),  # Kırşehir/Kayseri
+    ("orta_kizilirmak", "uzum",     0,  7500,  4200),  # Kapadokya
     # 22. Yukarı Kızılırmak – Sivas
     ("yukari_kizilirmak", "bugday",  1, 22000, 13400),
     ("yukari_kizilirmak", "arpa",    1, 16000,  9400),
+    ("yukari_kizilirmak", "yulaf",   1,  8500,  4600),
     ("yukari_kizilirmak", "yonca",   1, 11000,  5800),
     ("yukari_kizilirmak", "korunga", 1,  9000,  4200),
     ("yukari_kizilirmak", "patates", 0,  6500,  3600),
-    # 23. Yukarı Fırat
-    ("yukari_firat", "uzum",    1, 10000, 5800),       # Elazığ Öküzgözü/Erzincan
-    ("yukari_firat", "kayisi",  0,  7000, 3900),
+    # 23. Yukarı Fırat (Erzincan, Elazığ, Bingöl, Tunceli)
+    ("yukari_firat", "uzum",    1, 10000, 5800),       # Elazığ/Erzincan
+    ("yukari_firat", "fasulye", 1,  6500, 3600),       # Erzincan kuru fasulye
     ("yukari_firat", "yonca",   1, 12000, 6200),
-    ("yukari_firat", "bugday",  0, 14000, 8200),
     ("yukari_firat", "korunga", 1,  9000, 4100),
+    ("yukari_firat", "kayisi",  0,  7000, 3900),
+    ("yukari_firat", "bugday",  0, 14000, 8200),
     # 24. Malatya – Adıyaman
-    ("malatya_adiyaman", "kayisi", 1, 22000, 14400),   # Malatya kayısısı anavatan
-    ("malatya_adiyaman", "fistik", 1,  9000,  5100),   # Adıyaman
+    ("malatya_adiyaman", "kayisi", 1, 24000, 15600),   # Malatya kayısısı #1
+    ("malatya_adiyaman", "tutun",  1,  9500,  5800),   # Adıyaman tütünü
+    ("malatya_adiyaman", "fistik", 1,  9000,  5100),   # Adıyaman fıstığı
     ("malatya_adiyaman", "uzum",   0,  8000,  4600),
     ("malatya_adiyaman", "arpa",   0, 10000,  5900),
     ("malatya_adiyaman", "bugday", 0, 12000,  7100),
@@ -360,7 +396,20 @@ FLAGSHIP_DISTRICT_CROPS = {
     ("Antalya", "Gazipaşa"): ["muz", "avokado", "domates", "cilek"],
     ("Antalya", "Alanya"): ["avokado", "muz", "portakal", "limon"],
     ("Antalya", "Finike"): ["portakal", "limon", "domates"],
-    ("Antalya", "Kumluca"): ["domates", "biber", "portakal"],
+    ("Mersin", "Tarsus"): ["portakal", "limon", "mandalina", "uzum", "nar"],
+    ("Mersin", "Mut"): ["kayisi", "zeytin", "incir"],
+    ("Adana", "Seyhan"): ["misir", "portakal", "pamuk", "soya", "karpuz"],
+    ("Adana", "Yüreğir"): ["misir", "portakal", "soya", "pamuk", "karpuz"],
+    ("Adana", "Ceyhan"): ["misir", "bugday", "soya", "pamuk", "yerfistigi"],
+    ("Osmaniye", "Kadirli"): ["yerfistigi", "misir", "bugday", "soya"],
+    ("Antalya", "Kumluca"): ["domates", "salatalik", "biber", "portakal"],
+    ("Antalya", "Serik"): ["domates", "salatalik", "biber", "nar"],
+    ("Isparta", "Eğirdir"): ["elma", "kiraz", "gul"],
+    ("Isparta", "Merkez"): ["gul", "elma", "kiraz"],
+    ("Afyonkarahisar", "Sandıklı"): ["patates", "hashas", "bugday", "pancar"],
+    ("Afyonkarahisar", "Sultandağı"): ["kiraz", "elma", "hashas"],
+    ("İzmir", "Kemalpaşa"): ["kiraz", "zeytin", "uzum"],
+    ("Bursa", "Gürsu"): ["armut", "seftali", "domates"],
     ("Aydın", "Nazilli"): ["incir", "zeytin", "pamuk", "portakal"],
     ("Aydın", "Germencik"): ["incir", "zeytin", "pamuk"],
     ("Aydın", "İncirliova"): ["incir", "zeytin", "pamuk"],
@@ -377,7 +426,11 @@ FLAGSHIP_DISTRICT_CROPS = {
     ("Ordu", "Fatsa"): ["findik", "kivi", "misir"],
     ("Rize", "Çayeli"): ["cay", "kivi", "mandalina"],
     ("Ankara", "Polatlı"): ["sogan", "bugday", "arpa", "pancar"],
-    ("Konya", "Çumra"): ["bugday", "arpa", "pancar", "misir"],
+    ("Konya", "Akşehir"): ["kiraz", "bugday", "arpa", "pancar"],
+    ("Konya", "Çumra"): ["bugday", "pancar", "fasulye", "misir"],
+    ("Kayseri", "Develi"): ["patates", "bugday", "fasulye", "pancar"],
+    ("Yozgat", "Merkez"): ["mercimek", "nohut", "bugday", "pancar"],
+    ("Adıyaman", "Merkez"): ["tutun", "fistik", "uzum", "bugday"],
     ("Niğde", "Merkez"): ["patates", "elma", "nohut"],
     ("Nevşehir", "Derinkuyu"): ["patates", "bugday", "uzum"],
     ("Malatya", "Akçadağ"): ["kayisi", "bugday", "arpa"],
